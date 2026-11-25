@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ScholarshipPH — Philippine Scholarship Almanac</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23f5f1e8'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='20' fill='%239b2416'%3ES%3C/text%3E%3C/svg%3E">
+  <meta name="description" content="Search, filter, and check eligibility across scraped official Philippine government, university, and foundation scholarships.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/tokens.css">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to scholarship directory</a>
+
+  <div class="page-shell">
+    <!-- N6 · Newspaper Masthead -->
+    <header class="masthead">
+      <div class="masthead__meta">
+        <span>Philippine Scholarship Almanac</span>
+        <span class="masthead__meta-sep" aria-hidden="true">·</span>
+        <span id="masthead-backend">Connecting to database…</span>
+        <span class="masthead__meta-sep" aria-hidden="true">·</span>
+        <span id="masthead-updated" class="tnum">Asia/Manila</span>
+      </div>
+      <div class="masthead__brand-row">
+        <a href="#top" id="top" class="masthead__wordmark">SCHOLARSHIP PH</a>
+        <nav class="masthead__nav" aria-label="Primary">
+          <ul class="masthead__nav-list">
+            <li><a class="nav-link" href="#directory-section">Directory</a></li>
+            <li><a class="nav-link" href="#matcher-section">Eligibility</a></li>
+            <li><a class="nav-link" href="#sources-section">Sources</a></li>
+          </ul>
+        </nav>
+      </div>
+      <hr class="masthead__rule" aria-hidden="true">
+    </header>
+
+    <main id="main-content">
+      <!-- H4 · Stat-Led Hero -->
+      <section class="stat-hero" aria-labelledby="hero-title">
+        <div class="stat-hero__lead">
+          <div class="stat-hero__figure-row">
+            <span id="hero-open-count" class="stat-hero__figure tnum" aria-live="polite">—</span>
+            <div class="stat-hero__headline-wrap">
+              <h1 id="hero-title" class="stat-hero__title">Philippine scholarships tracked from source.</h1>
+              <p class="stat-hero__lede">
+                Every program, stipend figure, documentary requirement, and deadline below is read live from your scraped database of official government agencies, universities, and foundations.
+              </p>
+            </div>
+          </div>
+          <div class="stat-hero__actions">
+            <a class="btn btn--primary" href="#matcher-section">Check eligibility →</a>
+            <button type="button" id="refresh-db-btn" class="btn btn--ghost">
+              <svg class="btn__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M13.5 8a5.5 5.5 0 1 1-1.45-3.73"></path>
+                <path d="M13.5 2.75v2.75h-2.75"></path>
+              </svg>
+              <span>Refresh data</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- T4 · Supporting Live Database Ledger -->
+        <aside class="stat-ledger" aria-label="Database summary">
+          <div class="stat-cell">
+            <span id="stat-providers" class="stat-cell__value">—</span>
+            <span class="stat-cell__label">Official providers</span>
+          </div>
+          <div class="stat-cell">
+            <span id="stat-rules" class="stat-cell__value">—</span>
+            <span class="stat-cell__label">Structured eligibility rules</span>
+          </div>
+          <div class="stat-cell">
+            <span id="stat-benefits" class="stat-cell__value">—</span>
+            <span class="stat-cell__label">Logged benefit entries</span>
+          </div>
+          <div class="stat-cell">
+            <span id="stat-next-deadline" class="stat-cell__value stat-cell__value--date">—</span>
+            <span class="stat-cell__label">Earliest open deadline</span>
+          </div>
+        </aside>
+      </section>
+
+      <!-- Directory Ledger Section -->
+      <section id="directory-section" class="section" aria-labelledby="directory-heading">
+        <header class="section__head">
+          <h2 id="directory-heading" class="section__title">Scraped scholarship directory</h2>
+          <p class="section__summary">
+            Filter by provider type, education level, or keyword. Select any program to inspect verified PHP benefits, rule evidence, and required documents.
+          </p>
+        </header>
+
+        <div class="toolbar" role="search" aria-label="Filter scholarships">
+          <div class="toolbar__controls">
+            <div class="field">
+              <label for="search-input" class="field__label">Search programs, courses, or providers</label>
+              <span id="search-hint" class="field__hint">Try “DOST-SEI”, “Computer Science”, “stipend”, or “Mindanao”</span>
+              <input
+                type="search"
+                id="search-input"
+                class="field__control"
+                placeholder="DOST-SEI, Computer Science, TES…"
+                aria-describedby="search-hint"
+                autocomplete="off"
+              >
+            </div>
+
+            <div class="field">
+              <label for="level-filter" class="field__label">Education level</label>
+              <span class="field__hint">Filter by applicant stage</span>
+              <select id="level-filter" class="field__control">
+                <option value="">All levels</option>
+                <option value="SHS">Senior High School</option>
+                <option value="SHS_GRADUATE">SHS Graduate / Incoming Freshman</option>
+                <option value="UNDERGRADUATE">College Undergraduate</option>
+                <option value="GRADUATE">Graduate Studies</option>
+                <option value="VOCATIONAL">Tech-Voc (TESDA)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="status-filter" class="field__label">Cycle status</label>
+              <span class="field__hint">Application window state</span>
+              <select id="status-filter" class="field__control">
+                <option value="">All statuses</option>
+                <option value="open">Open</option>
+                <option value="upcoming">Upcoming</option>
+                <option value="closed">Closed</option>
+                <option value="unverified">Unverified</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="toolbar__meta">
+            <div class="toolbar__chips" role="group" aria-label="Filter by provider type">
+              <button type="button" class="chip" data-provider-type="" aria-pressed="true">All providers</button>
+              <button type="button" class="chip" data-provider-type="government" aria-pressed="false">Government</button>
+              <button type="button" class="chip" data-provider-type="university" aria-pressed="false">University</button>
+              <button type="button" class="chip" data-provider-type="foundation" aria-pressed="false">Foundation</button>
+            </div>
+
+            <span id="result-count" class="tnum" aria-live="polite">Loading scholarships…</span>
+          </div>
+        </div>
+
+        <!-- Mobile sort selector (shown when table header collapses on narrow screens) -->
+        <div class="mobile-sort-bar">
+          <div class="field">
+            <label for="mobile-sort-select" class="field__label">Sort ledger</label>
+            <select id="mobile-sort-select" class="field__control">
+              <option value="deadline:asc">Deadline (earliest first)</option>
+              <option value="deadline:desc">Deadline (latest first)</option>
+              <option value="program:asc">Program name (A–Z)</option>
+              <option value="provider:asc">Provider (A–Z)</option>
+              <option value="benefit:desc">Highest logged PHP amount</option>
+              <option value="status:asc">Eligibility match / status</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="directory-error" class="form-alert" role="alert" hidden></div>
+
+        <div id="directory-skeleton" class="skeleton-list" aria-hidden="true">
+          <div class="skeleton-row"></div>
+          <div class="skeleton-row"></div>
+          <div class="skeleton-row"></div>
+        </div>
+
+        <div id="table-region" tabindex="0" role="region" aria-labelledby="scholarships-caption" class="table-wrapper" hidden>
+          <table id="scholarships-table" class="ledger-table">
+            <caption id="scholarships-caption">Scraped Philippine scholarship cycles sorted by deadline</caption>
+            <thead>
+              <tr>
+                <th scope="col" data-type="text" data-sort-key="program">
+                  <button type="button" class="sort-btn" commandfor="scholarships-table" command="--sort">
+                    <span>Program</span>
+                    <svg class="sort-indicator" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M4.5 9.5 8 6l3.5 3.5"></path>
+                    </svg>
+                  </button>
+                </th>
+                <th scope="col" data-type="text" data-sort-key="provider">
+                  <button type="button" class="sort-btn" commandfor="scholarships-table" command="--sort">
+                    <span>Provider</span>
+                    <svg class="sort-indicator" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M4.5 9.5 8 6l3.5 3.5"></path>
+                    </svg>
+                  </button>
+                </th>
+                <th scope="col" data-type="number" data-sort-key="benefit">
+                  <button type="button" class="sort-btn" commandfor="scholarships-table" command="--sort">
+                    <span>Headline Benefit</span>
+                    <svg class="sort-indicator" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M4.5 9.5 8 6l3.5 3.5"></path>
+                    </svg>
+                  </button>
+                </th>
+                <th scope="col" data-type="number" data-sort-key="deadline" aria-sort="ascending">
+                  <button type="button" class="sort-btn" commandfor="scholarships-table" command="--sort">
+                    <span>Deadline</span>
+                    <svg class="sort-indicator" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M4.5 9.5 8 6l3.5 3.5"></path>
+                    </svg>
+                  </button>
+                </th>
+                <th scope="col" data-type="number" data-sort-key="status">
+                  <button type="button" class="sort-btn" commandfor="scholarships-table" command="--sort">
+                    <span>Status &amp; Match</span>
+                    <svg class="sort-indicator" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M4.5 9.5 8 6l3.5 3.5"></path>
+                    </svg>
+                  </button>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="scholarships-tbody"></tbody>
+          </table>
+        </div>
+        <div id="table-sort-status" class="visually-hidden" role="status"></div>
+
+        <div id="empty-state" class="empty-state" hidden>
+          <h3 class="empty-state__title">No scholarships match those filters</h3>
+          <p id="empty-state-message" class="empty-state__body">
+            Broaden your search keywords, switch provider type, or include ineligible cycles in your profile check.
+          </p>
+          <button type="button" id="reset-filters-btn" class="btn">Clear filters</button>
+        </div>
+      </section>
+
+      <!-- Deterministic Eligibility Matcher Section -->
+      <section id="matcher-section" class="section" aria-labelledby="matcher-heading">
+        <header class="section__head">
+          <h2 id="matcher-heading" class="section__title">Student eligibility check</h2>
+          <p class="section__summary">
+            Evaluate your academic and household profile directly against the pipeline’s deterministic eligibility rules. Leave any field blank to evaluate it as unknown rather than disqualified.
+          </p>
+        </header>
+
+        <div class="matcher-panel">
+          <form id="eligibility-form" novalidate>
+            <div class="matcher-form__grid">
+              <div class="field">
+                <label for="profile-level" class="field__label">Current education level</label>
+                <span id="profile-level-hint" class="field__hint">Matches program education-level rules</span>
+                <select id="profile-level" name="education_level" class="field__control" aria-describedby="profile-level-hint">
+                  <option value="">Any / Not specified</option>
+                  <option value="SHS_GRADUATE">SHS Graduate / Incoming Freshman</option>
+                  <option value="UNDERGRADUATE">College Undergraduate</option>
+                  <option value="VOCATIONAL">Tech-Voc (TESDA)</option>
+                  <option value="GRADUATE">Graduate Studies</option>
+                  <option value="SHS">Senior High School</option>
+                </select>
+                <div class="field__slot"></div>
+              </div>
+
+              <div class="field">
+                <label for="profile-gwa" class="field__label">General Weighted Average (GWA)</label>
+                <span id="profile-gwa-hint" class="field__hint">Percentage from 0 to 100 (e.g. 93.5)</span>
+                <input
+                  type="number"
+                  id="profile-gwa"
+                  name="gwa"
+                  class="field__control tnum"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  inputmode="decimal"
+                  placeholder="93.5"
+                  aria-describedby="profile-gwa-hint"
+                  data-error="profile-gwa-error"
+                >
+                <div id="profile-gwa-error" class="field__error">
+                  <svg class="field__error-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M8 2.25 14.25 13H1.75L8 2.25Z"></path>
+                    <path d="M8 6.25v3M8 11.25h.01"></path>
+                  </svg>
+                  <span class="visually-hidden">Error: </span>Enter a GWA percentage between 0 and 100.
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="profile-income" class="field__label">Annual household income (PHP)</label>
+                <span id="profile-income-hint" class="field__hint">Combined yearly gross income in pesos (e.g. 240000)</span>
+                <input
+                  type="number"
+                  id="profile-income"
+                  name="annual_household_income"
+                  class="field__control tnum"
+                  min="0"
+                  step="1000"
+                  inputmode="numeric"
+                  placeholder="240000"
+                  aria-describedby="profile-income-hint"
+                  data-error="profile-income-error"
+                >
+                <div id="profile-income-error" class="field__error">
+                  <svg class="field__error-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M8 2.25 14.25 13H1.75L8 2.25Z"></path>
+                    <path d="M8 6.25v3M8 11.25h.01"></path>
+                  </svg>
+                  <span class="visually-hidden">Error: </span>Enter a non-negative peso amount (0 or higher).
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="profile-region" class="field__label">Philippine region</label>
+                <span id="profile-region-hint" class="field__hint">Used for regional grants such as Mindanao</span>
+                <select id="profile-region" name="region" class="field__control" aria-describedby="profile-region-hint">
+                  <option value="">Any / Not specified</option>
+                  <option value="NCR">NCR (Metro Manila)</option>
+                  <option value="CAR">CAR</option>
+                  <option value="REGION_I">Region I — Ilocos</option>
+                  <option value="REGION_II">Region II — Cagayan Valley</option>
+                  <option value="REGION_III">Region III — Central Luzon</option>
+                  <option value="REGION_IV_A">Region IV-A — CALABARZON</option>
+                  <option value="MIMAROPA">MIMAROPA</option>
+                  <option value="REGION_V">Region V — Bicol</option>
+                  <option value="REGION_VI">Region VI — Western Visayas</option>
+                  <option value="REGION_VII">Region VII — Central Visayas</option>
+                  <option value="REGION_VIII">Region VIII — Eastern Visayas</option>
+                  <option value="REGION_IX">Region IX — Zamboanga Peninsula</option>
+                  <option value="REGION_X">Region X — Northern Mindanao</option>
+                  <option value="REGION_XI">Region XI — Davao</option>
+                  <option value="SOCCSKSARGEN">Region XII — SOCCSKSARGEN</option>
+                  <option value="CARAGA">Region XIII — Caraga</option>
+                  <option value="BARMM">BARMM</option>
+                </select>
+                <div class="field__slot"></div>
+              </div>
+
+              <div class="field">
+                <label for="profile-course" class="field__label">Preferred degree or track</label>
+                <span id="profile-course-hint" class="field__hint">Course name (e.g. Computer Science, Education)</span>
+                <input
+                  type="text"
+                  id="profile-course"
+                  name="preferred_course"
+                  class="field__control"
+                  list="course-suggestions"
+                  placeholder="Computer Science"
+                  aria-describedby="profile-course-hint"
+                >
+                <datalist id="course-suggestions">
+                  <option value="Computer Science"></option>
+                  <option value="Information Technology"></option>
+                  <option value="Engineering"></option>
+                  <option value="Mathematics"></option>
+                  <option value="Biology"></option>
+                  <option value="Chemistry"></option>
+                  <option value="Physics"></option>
+                  <option value="Accountancy"></option>
+                  <option value="Education"></option>
+                  <option value="Agriculture"></option>
+                  <option value="Tech-Voc"></option>
+                </datalist>
+                <div class="field__slot"></div>
+              </div>
+
+              <div class="field">
+                <label for="profile-citizenship" class="field__label">Citizenship</label>
+                <span id="profile-citizenship-hint" class="field__hint">Defaults to Filipino citizenship</span>
+                <select id="profile-citizenship" name="citizenship" class="field__control" aria-describedby="profile-citizenship-hint">
+                  <option value="FILIPINO" selected>Filipino</option>
+                  <option value="NON_FILIPINO">Non-Filipino</option>
+                </select>
+                <div class="field__slot"></div>
+              </div>
+            </div>
+
+            <div class="matcher-form__footer">
+              <div class="matcher-form__actions">
+                <button type="submit" id="match-submit-btn" class="btn btn--primary">Evaluate eligibility</button>
+                <button type="reset" id="match-reset-btn" class="btn btn--ghost">Reset profile</button>
+              </div>
+              <label class="checkbox-control">
+                <input type="checkbox" id="show-ineligible-toggle" checked>
+                <span>Keep ineligible scholarships visible</span>
+              </label>
+            </div>
+          </form>
+
+          <div id="matcher-error" class="form-alert" role="alert" hidden></div>
+
+          <div id="match-summary" class="match-summary" aria-live="polite" hidden>
+            <strong id="match-summary-heading">Eligibility results applied to directory:</strong>
+            <div id="match-summary-counts" class="match-summary__counts"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Official Sources & Telemetry Section -->
+      <section id="sources-section" class="section section--tight" aria-labelledby="sources-heading">
+        <header class="section__head">
+          <h2 id="sources-heading" class="section__title">Tracked official sources</h2>
+          <p class="section__summary">
+            Live connector inventory and latest pipeline telemetry recorded in the database.
+          </p>
+        </header>
+
+        <div id="sources-list" class="sources-grid" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <!-- Ft4 · Dense Typographic Colophon -->
+    <footer class="colophon">
+      <p id="colophon-text" class="colophon__text">
+        <span class="colophon__strong">ScholarshipPH Almanac.</span> Read-only directory over scraped public Philippine scholarship announcements (RA 10173 compliant; zero applicant PII). Deadlines evaluated as calendar dates in Asia/Manila time. Always confirm final cutoffs on the official provider portal before submitting documents.
+      </p>
+    </footer>
+  </div>
+
+  <!-- Native <dialog> Inspector (no role="dialog" or aria-modal; native showModal provides both) -->
+  <dialog id="scholarship-dialog" class="detail-dialog" closedby="any" aria-labelledby="dialog-program-title">
+    <div class="dialog__header">
+      <div>
+        <h1 id="dialog-program-title" class="dialog__title">Scholarship details</h1>
+        <p id="dialog-provider-meta" class="dialog__provider"></p>
+      </div>
+      <form method="dialog" class="dialog__close-form">
+        <button type="submit" value="close" class="btn btn--ghost" aria-label="Close scholarship details">Close</button>
+      </form>
+    </div>
+
+    <div id="dialog-body" class="dialog__body"></div>
+
+    <div class="dialog__footer">
+      <div class="copy-control">
+        <span id="dialog-portal-url-value" class="visually-hidden"></span>
+        <button
+          type="button"
+          id="dialog-copy-url-btn"
+          class="btn btn--ghost copy-button"
+          command="--copy"
+          commandfor="dialog-portal-url-value"
+        >
+          <svg class="btn__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="5" y="5" width="8" height="8" rx="1"></rect>
+            <path d="M3 11V3.5A.5.5 0 0 1 3.5 3H11"></path>
+          </svg>
+          <span>Copy portal link</span>
+        </button>
+        <span class="copy-tip" role="status"></span>
+      </div>
+
+      <a id="dialog-apply-link" class="btn btn--primary" href="#" target="_blank" rel="noopener noreferrer">
+        Open official portal ↗
+      </a>
+    </div>
+  </dialog>
+</body>
+</html>

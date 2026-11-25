@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, Test, and CLI Smoke Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --frozen --extra dev
+
+      - name: Run Ruff linter
+        run: uv run ruff check .
+
+      - name: Run pytest suite
+        run: uv run pytest -v
+
+      - name: Run CLI curated pipeline smoke check
+        env:
+          TURSO_DATABASE_URL: ""
+          TURSO_AUTH_TOKEN: ""
+          SCRAPER_TIMEZONE: ""
+          SCRAPER_HTTP_TIMEOUT_SECONDS: ""
+        run: |
+          set -euo pipefail
+          SMOKE_DB="file:${RUNNER_TEMP}/ci-smoke.db"
+          SMOKE_EXPORT="${RUNNER_TEMP}/scholarships.json"
+          uv run scholarship-scraper --db-url "$SMOKE_DB" init-db
+          uv run scholarship-scraper --db-url "$SMOKE_DB" scrape \
+            --seed-curated \
+            --fail-on-error \
+            --summary-file "$GITHUB_STEP_SUMMARY"
+          uv run scholarship-scraper --db-url "$SMOKE_DB" stats \
+            --summary-file "$GITHUB_STEP_SUMMARY"
+          uv run scholarship-scraper --db-url "$SMOKE_DB" export \
+            --output "$SMOKE_EXPORT"
+          test -s "$SMOKE_EXPORT"

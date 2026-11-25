@@ -1,0 +1,94 @@
+/* Hallmark · design tokens · theme: Almanac · genre: editorial
+ * Paper band: light archival parchment (L=97%) · Display: Newsreader (roman) · Accent: civic vermilion (H=26)
+ */
+
+:root {
+  /* Surface & ink palette — OKLCH warm archival anchor (hue 82–62) */
+  --color-paper: oklch(97% 0.010 84);
+  --color-paper-2: oklch(93.8% 0.014 84);
+  --color-paper-3: oklch(89.5% 0.016 82);
+  --color-rule: oklch(81% 0.014 80);
+  --color-rule-2: oklch(54% 0.014 76);
+  --color-neutral: oklch(43% 0.012 72);
+  --color-muted: oklch(46% 0.012 74);
+  --color-ink-2: oklch(29% 0.012 68);
+  --color-ink: oklch(18% 0.012 62);
+
+  /* Single chromatic accent (< 3% of viewport) + verified high-contrast ink */
+  --color-accent: oklch(45% 0.165 26);
+  --color-accent-hover: oklch(39% 0.165 26);
+  --color-accent-ink: oklch(97.5% 0.008 84);
+  --color-accent-soft: oklch(93% 0.028 32);
+
+  /* Distinct focus ring — ≥ 4.5:1 against both paper and accent fill */
+  --color-focus: oklch(42% 0.175 245);
+
+  /* Semantic status palette — always paired with icon and text */
+  --color-pass: oklch(38% 0.125 152);
+  --color-pass-bg: oklch(94% 0.024 152);
+  --color-pass-border: oklch(68% 0.085 152);
+  --color-warn: oklch(43% 0.135 66);
+  --color-warn-bg: oklch(94.2% 0.032 76);
+  --color-warn-border: oklch(72% 0.095 70);
+  --color-error: oklch(43% 0.175 24);
+  --color-error-bg: oklch(94.8% 0.028 24);
+  --color-error-border: oklch(64% 0.135 24);
+
+  /* Overlay & depth modifiers */
+  --color-scrim: oklch(18% 0.012 62 / 0.48);
+  --shadow-whisper: 0 1px 2px oklch(20% 0.012 62 / 0.07);
+  --shadow-dialog: 0 18px 44px oklch(18% 0.012 62 / 0.22);
+
+  /* 2+1 Font system: Newsreader (display) + IBM Plex Sans (body) + IBM Plex Mono (outlier: masthead/colophon & tabular ledger data) */
+  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-body: "IBM Plex Sans", "Helvetica Neue", sans-serif;
+  --font-outlier: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* Major-third modular type scale (1.25 ratio from 16px base) */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-md: 1.25rem;
+  --text-lg: 1.5625rem;
+  --text-xl: 1.9531rem;
+  --text-2xl: 2.4414rem;
+  --text-display-s: clamp(1.85rem, 3.2vw + 0.85rem, 3.1rem);
+  --text-stat-hero: clamp(4.25rem, 11vw, 8.25rem);
+
+  /* 4pt spacing scale */
+  --space-3xs: 0.125rem;
+  --space-2xs: 0.25rem;
+  --space-xs: 0.5rem;
+  --space-sm: 0.75rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2.5rem;
+  --space-2xl: 4rem;
+  --space-3xl: 6rem;
+  --page-gutter: clamp(1rem, 4vw, 2.75rem);
+  --page-max-width: 78rem;
+
+  /* Rules & radii — editorial archival crispness */
+  --rule-hair: 1px;
+  --rule-bold: 2px;
+  --radius-none: 0px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --control-height: 2.75rem;
+
+  /* Motion canon (Almanac 0.85x scale, exponential easings only) */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 100ms;
+  --dur-short: 185ms;
+  --dur-long: 280ms;
+
+  /* Named 6-level z-index scale */
+  --z-base: 1;
+  --z-raised: 10;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-modal: 400;
+  --z-toast: 500;
+}
