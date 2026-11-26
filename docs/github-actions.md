@@ -8,7 +8,7 @@ This guide documents how to configure, trigger, inspect, and troubleshoot the Gi
 
 | Workflow | File | Triggers | Purpose |
 | --- | --- | --- | --- |
-| **Scholarship Collection Pipeline** | [`.github/workflows/scrape.yml`](../.github/workflows/scrape.yml) | Every 12 hours (`0 */12 * * *` UTC = 08:00 & 20:00 PHT), plus manual `workflow_dispatch` | Runs live scraping, curated seeding, or health checks on `ubuntu-latest`; writes Markdown Job Summaries; persists to Turso Cloud or uploads SQLite/JSON artifacts. |
+| **Scholarship Collection Pipeline** | [`.github/workflows/scrape.yml`](../.github/workflows/scrape.yml) | Manual `workflow_dispatch` (scheduled `0 */12 * * *` cron trigger is currently disabled) | Runs live scraping, curated seeding, or health checks on `ubuntu-latest`; writes Markdown Job Summaries; persists to Turso Cloud or uploads SQLite/JSON artifacts. |
 | **CI** | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Push to `main`/`master`, pull requests, and manual `workflow_dispatch` | Runs `ruff check .`, `pytest -v`, and an end-to-end CLI curated pipeline smoke test. |
 
 **Concurrency & Safety Defaults:**
@@ -213,8 +213,8 @@ Every run publishes structured Markdown directly to the GitHub Actions **Summary
   - The ~260 MB `invisible-playwright` Firefox binary is cached at `~/.cache/invisible-playwright` (keyed on `${{ runner.os }}-invisible-playwright-${{ hashFiles('uv.lock') }}`).
   - Standard Playwright Firefox (when `browser_engine=playwright`) is cached at `~/.cache/ms-playwright`.
   - `GITHUB_TOKEN: ${{ github.token }}` is passed to `uv run invisible-playwright fetch` to avoid anonymous GitHub API rate limits (60 req/hr on shared runner IPs).
-- **Customizing the Schedule:** Edit the `cron` expression in [`.github/workflows/scrape.yml`](../.github/workflows/scrape.yml):
-  - Current: `"0 */12 * * *"` (every 12 hours at 00:00 and 12:00 UTC / 08:00 and 20:00 PHT).
+- **Customizing the Schedule:** Uncomment and edit the `schedule` / `cron` block in [`.github/workflows/scrape.yml`](../.github/workflows/scrape.yml) to re-enable automatic runs:
+  - Currently disabled (commented out): `"0 */12 * * *"` (every 12 hours at 00:00 and 12:00 UTC / 08:00 and 20:00 PHT).
   - Daily at 06:00 PHT (22:00 UTC): `"0 22 * * *"`.
   - GitHub Actions automatically pauses scheduled workflows in repositories with no commit activity for 60 consecutive days; re-enable them from the **Actions** tab if paused.
 

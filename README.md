@@ -65,7 +65,7 @@ uv run scholarship-scraper scrape
 
 This repository includes two ready-to-run workflows under `.github/workflows/` (see [docs/github-actions.md](docs/github-actions.md) for full input references, storage modes, artifact downloads, and troubleshooting):
 
-- **[`.github/workflows/scrape.yml`](.github/workflows/scrape.yml)** — Runs every 12 hours (`0 */12 * * *`) and on manual dispatch. Installs `uv`, `xvfb`/Firefox OS deps, caches the patched `invisible-playwright` Firefox engine, runs the scraper, publishes Markdown tables to the Job Summary, and uploads `exports/scholarships.json` as a downloadable artifact (14-day retention).
+- **[`.github/workflows/scrape.yml`](.github/workflows/scrape.yml)** — Runs on manual dispatch (12-hour `0 */12 * * *` cron schedule is currently disabled/commented out). Installs `uv`, `xvfb`/Firefox OS deps, caches the patched `invisible-playwright` Firefox engine, runs the scraper, publishes Markdown tables to the Job Summary, and uploads `exports/scholarships.json` as a downloadable artifact (14-day retention).
 - **[`.github/workflows/ci.yml`](.github/workflows/ci.yml)** — Runs Ruff linting, `pytest`, and an end-to-end CLI smoke check on pushes and pull requests.
 
 ### 1. Zero-Secret First Run (Artifacts Mode)

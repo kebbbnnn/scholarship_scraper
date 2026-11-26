@@ -1,8 +1,9 @@
 name: Scholarship Collection Pipeline
 
 on:
-  schedule:
-    - cron: "0 */12 * * *"
+  # Disabled scheduled runs; re-enable to scrape automatically every 12 hours.
+  # schedule:
+  #   - cron: "0 */12 * * *"
   workflow_dispatch:
     inputs:
       mode:
