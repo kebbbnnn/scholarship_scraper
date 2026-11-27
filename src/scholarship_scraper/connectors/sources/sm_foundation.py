@@ -2,22 +2,11 @@
 
 from __future__ import annotations
 
-from scholarship_scraper.connectors.base import (
-    ScholarshipSourceAdapter,
-    parse_structured_html_cards,
-    parse_text_announcement,
-)
-from scholarship_scraper.models import (
-    DiscoveredDocument,
-    DocumentType,
-    ExtractedScholarship,
-    FetchedContent,
-    ProviderType,
-    SourceType,
-)
+from scholarship_scraper.connectors.base import HtmlScholarshipConnector
+from scholarship_scraper.models import ProviderType, SourceType
 
 
-class SmFoundationConnector(ScholarshipSourceAdapter):
+class SmFoundationConnector(HtmlScholarshipConnector):
     source_key = "sm_foundation"
     source_name = "SM Foundation College Scholarship Program"
     provider_name = "SM Foundation"
@@ -32,30 +21,5 @@ class SmFoundationConnector(ScholarshipSourceAdapter):
     source_type = SourceType.HTML
     requires_browser = False
     health_landmarks = ("sm foundation", "scholarship", "college", "tuition")
-
-    def extract(
-        self,
-        document: DiscoveredDocument,
-        content: FetchedContent,
-    ) -> list[ExtractedScholarship]:
-        if content.document_type == DocumentType.HTML and content.raw_html:
-            cards = parse_structured_html_cards(
-                html=content.raw_html,
-                source_url=content.canonical_url or document.url,
-                provider_name=self.provider_name,
-                provider_slug=self.provider_slug,
-                provider_type=self.provider_type,
-                default_category="foundation_scholarship",
-            )
-            if cards:
-                return cards
-
-        return parse_text_announcement(
-            text=content.text_content,
-            source_url=content.canonical_url or document.url,
-            default_name="SM Foundation College Scholarship Program",
-            provider_name=self.provider_name,
-            provider_slug=self.provider_slug,
-            provider_type=self.provider_type,
-            default_category="foundation_scholarship",
-        )
+    default_category = "foundation_scholarship"
+    default_program_name = "SM Foundation College Scholarship Program"

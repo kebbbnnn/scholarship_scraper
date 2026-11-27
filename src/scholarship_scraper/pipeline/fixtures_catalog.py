@@ -1,4 +1,4 @@
-"""Realistic HTML and PDF snapshots of the 8 Tier-1 Philippine scholarship portals for offline seeding and contract tests."""
+"""Realistic HTML snapshots of all 18 built-in scholarship portals for offline seeding and contract tests."""
 
 from __future__ import annotations
 
@@ -280,6 +280,376 @@ FIXTURE_HTML_BY_URL: dict[str, str] = {
           <li>ID Photos and Sketch of Residence</li>
         </ul>
         <a class="apply-link" href="https://scholarship.sm-foundation.org">Apply Online</a>
+      </article>
+    </body>
+    </html>
+    """,
+    "https://ati2.da.gov.ph/ati-main/content/scholarships_updated": """
+    <!DOCTYPE html>
+    <html lang="en">
+    <head><title>DA-ATI Scholarships - EAsY Agri</title></head>
+    <body>
+      <article class="scholarship-card">
+        <h2>DA-ATI Educational Assistance for the Youth in Agriculture (EAsY Agri) AY 2026-2027</h2>
+        <p class="description">
+          Agricultural Training Institute (ATI) undergraduate scholarship supporting children of
+          smallholder farmers and fisherfolk pursuing Agriculture, Fisheries, Forestry, and
+          Agricultural Biosystems Engineering across State Universities and Colleges nationwide.
+        </p>
+        <span class="application-deadline" data-deadline="2027-05-15">May 15, 2027</span>
+        <span class="status" data-status="open">Open</span>
+        <ul class="eligibility">
+          <li>Filipino citizen and child of a registered smallholder farmer or fisherfolk.</li>
+          <li>Graduating Senior High School student or incoming freshman with GWA of at least 85%.</li>
+          <li>Must pursue Agriculture, Fisheries, Forestry, or Engineering in a state university nationwide.</li>
+        </ul>
+        <ul class="benefits">
+          <li>Tuition and school fees subsidy up to PHP 40,000 per academic year.</li>
+          <li>Monthly living allowance / stipend of PHP 6,000 per month.</li>
+          <li>Book and thesis allowance of PHP 10,000 per academic year.</li>
+        </ul>
+        <ul class="requirements">
+          <li>PSA Birth Certificate</li>
+          <li>Senior High School Report Card (Form 138)</li>
+          <li>Certificate of Good Moral Character</li>
+          <li>Proof of Farmer/Fisherfolk Registration (RSBSA) and Proof of Income</li>
+        </ul>
+        <a class="apply-link" href="https://ati2.da.gov.ph/ati-main/content/scholarships_updated">Apply via DA-ATI</a>
+      </article>
+    </body>
+    </html>
+    """,
+    "https://quezoncity.gov.ph/program/qc-scholarship-program/": """
+    <!DOCTYPE html>
+    <html lang="en">
+    <head><title>QC Scholarship Program (QCSP) - Quezon City Government QCYDO</title></head>
+    <body>
+      <article class="scholarship-card">
+        <h2>Quezon City Scholarship Program (QCSP) AY 2026-2027</h2>
+        <p class="description">
+          Administered by the Quezon City Youth Development Office (QCYDO), providing tuition grants
+          and living stipends to deserving Quezon City residents in Metro Manila (NCR) across Senior
+          High School, tertiary undergraduate, vocational, and postgraduate tracks.
+        </p>
+        <span class="application-deadline" data-deadline="2027-06-20">June 20, 2027</span>
+        <span class="status" data-status="open">Open</span>
+        <ul class="eligibility">
+          <li>Filipino citizen and bona fide resident of Quezon City, Metro Manila (NCR).</li>
+          <li>Graduating Senior High School student or undergraduate college student with GWA of at least 88%.</li>
+          <li>Combined annual household income must not exceed PHP 350,000 for Economic Scholarship track.</li>
+        </ul>
+        <ul class="benefits">
+          <li>Tuition grant up to PHP 40,000 per academic year.</li>
+          <li>Semestral living stipend of PHP 10,000 per semester.</li>
+        </ul>
+        <ul class="requirements">
+          <li>QCitizen ID and Proof of Quezon City Residency</li>
+          <li>Report Card (Form 138) or Transcript of Records</li>
+          <li>Latest Income Tax Return (ITR) or Certificate of Indigency</li>
+        </ul>
+        <a class="apply-link" href="https://quezoncity.gov.ph/program/qc-scholarship-program/">Apply via QCYDO</a>
+      </article>
+    </body>
+    </html>
+    """,
+    "https://www.megaworldfoundation.com/scholarship_program": """
+    <!DOCTYPE html>
+    <html lang="en">
+    <head><title>Megaworld Foundation College Scholarship Program</title></head>
+    <body>
+      <article class="scholarship-card">
+        <h2>Megaworld Foundation College Scholarship Program AY 2026-2027</h2>
+        <p class="description">
+          Full college scholarship by Megaworld Foundation supporting deserving Filipino students
+          across partner universities nationwide with full tuition, allowances, and career pathways.
+        </p>
+        <span class="application-deadline" data-deadline="2027-04-30">April 30, 2027</span>
+        <span class="status" data-status="open">Open</span>
+        <ul class="eligibility">
+          <li>Filipino citizen and graduating Senior High School student or incoming freshman with GWA of at least 85%.</li>
+          <li>Combined annual household income must not exceed PHP 300,000.</li>
+          <li>Admitted to or enrolled in a Megaworld Foundation partner university nationwide.</li>
+        </ul>
+        <ul class="benefits">
+          <li>100% full tuition fee subsidy at partner universities.</li>
+          <li>Semestral living allowance of PHP 15,000 per semester via ATM card.</li>
+        </ul>
+        <ul class="requirements">
+          <li>Senior High School Final Grade Report Card (Form 138)</li>
+          <li>University Admission Letter or Certificate of Enrollment</li>
+          <li>Income Tax Return (ITR), Payslips, or Certificate of Indigency</li>
+          <li>PSA Birth Certificate and Utility Bills</li>
+        </ul>
+        <a class="apply-link" href="https://www.megaworldfoundation.com/scholar-portal">Megaworld Scholars Portal</a>
+      </article>
+    </body>
+    </html>
+    """,
+    "https://www.gokongweibrothersfoundation.org/programs/gbf-stem-scholarship-for-excellence": """
+    <!DOCTYPE html>
+    <html lang="en">
+    <head><title>GBF STEM-College Scholarship - Gokongwei Brothers Foundation</title></head>
+    <body>
+      <article class="scholarship-card">
+        <h2>GBF STEM-College Scholarship AY 2026-2027</h2>
+        <p class="description">
+          Gokongwei Brothers Foundation (GBF) college scholarship awarding financial assistance,
+          leadership development, and Gokongwei Group career opportunities to outstanding Filipino
+          students pursuing STEM, Engineering, Computer Science, Information Technology, Chemistry, and Accountancy.
+        </p>
+        <span class="application-deadline" data-deadline="2027-05-30">May 30, 2027</span>
+        <span class="status" data-status="open">Open</span>
+        <ul class="eligibility">
+          <li>Filipino citizen and incoming freshman or undergraduate college student with GWA of at least 90%.</li>
+          <li>Annual household income must not exceed PHP 350,000 and demonstrates need for financial assistance.</li>
+          <li>Pursuing Engineering, Computer Science, Information Technology, Chemistry, or Accountancy nationwide.</li>
+        </ul>
+        <ul class="benefits">
+          <li>Annual tuition and financial grant up to PHP 80,000 per academic year.</li>
+          <li>Leadership training, upskilling programs, and OJT opportunities within the Gokongwei Group.</li>
+        </ul>
+        <ul class="requirements">
+          <li>Certified True Copy of Grades or Report Card (Form 138)</li>
+          <li>Proof of Household Income / Income Tax Return (ITR)</li>
+          <li>Certificate of Good Moral Character and School Enrollment Proof</li>
+        </ul>
+        <a class="apply-link" href="https://www.gokongweibrothersfoundation.org/programs/gbf-stem-scholarship-for-excellence">Apply for GBF STEM</a>
+      </article>
+    </body>
+    </html>
+    """,
+    "https://ayalafoundation.org/programs/scholarships/": """
+    <!DOCTYPE html>
+    <html lang="en">
+    <head><title>Ayala Foundation Scholarships - U-GO Scholar Grant</title></head>
+    <body>
+      <article class="scholarship-card">
+        <h2>Ayala Foundation U-GO Scholar Grant AY 2026-2027</h2>
+        <p class="description">
+          Higher education scholarship implemented in the Philippines by Ayala Foundation in
+          partnership with U-GO to help high-potential young Filipino women cover lodging,
+          transportation, food, and essential college expenses nationwide.
+        </p>
+        <span class="application-deadline" data-deadline="2027-05-20">May 20, 2027</span>
+        <span class="status" data-status="open">Open</span>
+        <ul class="eligibility">
+          <li>Filipino citizen (high-potential young Filipino woman) enrolled as an incoming freshman or undergraduate college student.</li>
+          <li>General Weighted Average (GWA) of at least 88%.</li>
+          <li>Combined annual household income must not exceed PHP 300,000.</li>
+        </ul>
+        <ul class="benefits">
+          <li>Annual living, lodging, transportation, and school expense stipend of PHP 45,000 per academic year.</li>
+          <li>Mentorship and scholar development sessions facilitated by Ayala Foundation.</li>
+        </ul>
+        <ul class="requirements">
+          <li>Report Card (Form 138) or Latest Certified Copy of Grades</li>
+          <li>Proof of Enrollment at a Recognized Philippine University</li>
+          <li>Proof of Household Income or Certificate of Indigency</li>
+        </ul>
+        <a class="apply-link" href="https://ayalafoundation.org/programs/scholarships/">Learn More at Ayala Foundation</a>
+      </article>
+    </body>
+    </html>
+    """,
+    "https://www.ust.edu.ph/administrative-offices/office-for-student-affairs/": """
+    <!DOCTYPE html>
+    <html lang="en">
+    <head><title>Office for Student Affairs - University of Santo Tomas Scholarships</title></head>
+    <body>
+      <article class="scholarship-card">
+        <h2>UST Santo Tomas Academic Scholarship AY 2026-2027</h2>
+        <p class="description">
+          Academic merit scholarship managed by the University of Santo Tomas Office for Student
+          Affairs (OSA) for top-ranking Senior High School graduates and undergraduate scholars.
+        </p>
+        <span class="application-deadline" data-deadline="2027-05-10">May 10, 2027</span>
+        <span class="status" data-status="open">Open</span>
+        <ul class="eligibility">
+          <li>Filipino citizen and graduating Senior High School student with GWA of at least 95%.</li>
+          <li>Admitted as an incoming college freshman at the University of Santo Tomas.</li>
+        </ul>
+        <ul class="benefits">
+          <li>100% full tuition and school fees waiver at the University of Santo Tomas.</li>
+        </ul>
+        <ul class="requirements">
+          <li>USTET Qualification and Confirmation of Enrollment</li>
+          <li>Senior High School Report Card (Form 138) and Certificate of Honors</li>
+          <li>Certificate of Good Moral Character</li>
+        </ul>
+        <a class="apply-link" href="https://www.ust.edu.ph/administrative-offices/office-for-student-affairs/">UST OSA Scholarships</a>
+      </article>
+      <article class="scholarship-card">
+        <h2>UST San Martin de Porres Equity Scholarship AY 2026-2027</h2>
+        <p class="description">
+          Need-based equity scholarship offered by the University of Santo Tomas Office for Student
+          Affairs for deserving Filipino college students requiring financial assistance.
+        </p>
+        <span class="application-deadline" data-deadline="2027-05-25">May 25, 2027</span>
+        <span class="status" data-status="open">Open</span>
+        <ul class="eligibility">
+          <li>Filipino citizen enrolled as an incoming freshman or undergraduate college student at UST.</li>
+          <li>General Weighted Average (GWA) of at least 88%.</li>
+          <li>Combined annual household income must not exceed PHP 360,000.</li>
+        </ul>
+        <ul class="benefits">
+          <li>Partial to 100% tuition fee assistance grant at the University of Santo Tomas.</li>
+        </ul>
+        <ul class="requirements">
+          <li>Certified Copy of Grades or Form 138</li>
+          <li>Parents' Latest Income Tax Return (ITR) or Certificate of Tax Exemption</li>
+          <li>PSA Birth Certificate and Certificate of Good Moral Character</li>
+        </ul>
+        <a class="apply-link" href="https://www.ust.edu.ph/administrative-offices/office-for-student-affairs/">Apply via UST OSA</a>
+      </article>
+    </body>
+    </html>
+    """,
+    "https://www.mapua.edu.ph/scholarship-and-financial-aid/": """
+    <!DOCTYPE html>
+    <html lang="en">
+    <head><title>Scholarships &amp; Financial Aid - Mapua University</title></head>
+    <body>
+      <article class="scholarship-card">
+        <h2>Don Tomas Mapúa Scholarship AY 2026-2027</h2>
+        <p class="description">
+          Premier entrance merit scholarship at Mapua University for Senior High School Highest
+          Honors graduates enrolling in Engineering, Computer Science, Information Technology, and STEM programs.
+        </p>
+        <span class="application-start" data-application-start="2027-03-29">March 29, 2027</span>
+        <span class="application-deadline" data-deadline="2027-08-06">August 6, 2027</span>
+        <span class="status" data-status="open">Open</span>
+        <ul class="eligibility">
+          <li>Filipino citizen and graduating Senior High School student with Highest Honors and GWA of at least 98%.</li>
+          <li>Enrolling in Engineering, Computer Science, Information Technology, or STEM at Mapua University.</li>
+        </ul>
+        <ul class="benefits">
+          <li>100% full tuition fee discount for two consecutive terms, renewable upon maintaining academic retention.</li>
+        </ul>
+        <ul class="requirements">
+          <li>Grade 12 Report Card (Form 138) and Certificate of Highest Honors</li>
+          <li>Certificate of Good Moral Character</li>
+        </ul>
+        <a class="apply-link" href="https://www.mapua.edu.ph/scholarship-and-financial-aid/">Apply at Mapua</a>
+      </article>
+      <article class="scholarship-card">
+        <h2>Alfonso T. Yuchengco (ATY) Scholarship AY 2026-2027</h2>
+        <p class="description">
+          Merit and financial assistance scholarship at Mapua University providing tuition discounts
+          and an annual living stipend for deserving incoming freshmen and undergraduate students.
+        </p>
+        <span class="application-start" data-application-start="2027-03-01">March 1, 2027</span>
+        <span class="application-deadline" data-deadline="2027-05-07">May 7, 2027</span>
+        <span class="status" data-status="open">Open</span>
+        <ul class="eligibility">
+          <li>Filipino citizen enrolled as an incoming freshman or undergraduate college student at Mapua University.</li>
+          <li>General Weighted Average (GWA) of at least 90%.</li>
+          <li>Combined annual household income must not exceed PHP 400,000.</li>
+        </ul>
+        <ul class="benefits">
+          <li>40% tuition fee discount at Mapua University.</li>
+          <li>Annual stipend of PHP 40,000 per academic year.</li>
+        </ul>
+        <ul class="requirements">
+          <li>Report Card (Form 138) or Transcript of Records</li>
+          <li>Latest Income Tax Return (ITR) or Proof of Household Income</li>
+          <li>PSA Birth Certificate</li>
+        </ul>
+        <a class="apply-link" href="https://www.mapua.edu.ph/scholarship-and-financial-aid/">Apply for ATY Scholarship</a>
+      </article>
+    </body>
+    </html>
+    """,
+    "https://www.fulbright.org.ph/index.php/services/grants-for-filipinos": """
+    <!DOCTYPE html>
+    <html lang="en">
+    <head><title>Fulbright Philippines - Grants for Filipinos</title></head>
+    <body>
+      <article class="scholarship-card">
+        <h2>Fulbright Foreign Student Program (Philippines) AY 2027-2028</h2>
+        <p class="description">
+          Flagship graduate scholarship administered by Fulbright Philippines (PAEF) enabling
+          Filipinos to pursue master's or doctoral studies and dissertation research in the United States.
+        </p>
+        <span class="application-deadline" data-deadline="2027-04-30">April 30, 2027</span>
+        <span class="status" data-status="open">Open</span>
+        <ul class="eligibility">
+          <li>Must be a Filipino citizen residing in the Philippines.</li>
+          <li>College graduate pursuing a master's or doctoral postgraduate degree in the United States.</li>
+          <li>At least two years of professional work experience and commitment to return to the Philippines.</li>
+        </ul>
+        <ul class="benefits">
+          <li>Full tuition and university fees coverage for graduate study in the United States.</li>
+          <li>Monthly living allowance / stipend, round-trip international travel, health insurance, and book allowance.</li>
+        </ul>
+        <ul class="requirements">
+          <li>Official Transcript of Records (TOR) and Diploma</li>
+          <li>Curriculum Vitae, Study Objective, and Personal Statement Essays</li>
+          <li>Three Letters of Reference and English Proficiency Test Scores</li>
+        </ul>
+        <a class="apply-link" href="https://www.fulbright.org.ph/index.php/services/grants-for-filipinos">Apply via Fulbright Philippines</a>
+      </article>
+    </body>
+    </html>
+    """,
+    "https://www.studyinjapan.go.jp/en/planning/scholarships/mext-scholarships/": """
+    <!DOCTYPE html>
+    <html lang="en">
+    <head><title>Japanese Government (MEXT) Scholarship - Study in Japan</title></head>
+    <body>
+      <article class="scholarship-card">
+        <h2>Japanese Government (MEXT) Scholarship 2027</h2>
+        <p class="description">
+          Fully funded Japanese Government (Monbukagakusho / MEXT) scholarship accessible via
+          Embassy Recommendation in the Philippines for undergraduate, graduate research, and
+          specialized training students studying in Japan.
+        </p>
+        <span class="application-deadline" data-deadline="2027-05-28">May 28, 2027</span>
+        <span class="status" data-status="open">Open</span>
+        <ul class="eligibility">
+          <li>Filipino citizen eligible to apply via Embassy Recommendation in the Philippines.</li>
+          <li>Graduating Senior High School student (undergraduate track) or college graduate pursuing master's or doctoral research studies with GWA of at least 90%.</li>
+        </ul>
+        <ul class="benefits">
+          <li>100% exemption from application, admission, and university tuition fees in Japan.</li>
+          <li>Monthly living stipend and round-trip international travel between the Philippines and Japan.</li>
+        </ul>
+        <ul class="requirements">
+          <li>Completed MEXT Application Form and Field of Study / Research Plan</li>
+          <li>Certified Academic Transcript of Records or Senior High School Form 138</li>
+          <li>Recommendation Letter and Medical Certificate</li>
+        </ul>
+        <a class="apply-link" href="https://www.studyinjapan.go.jp/en/planning/scholarships/mext-scholarships/">MEXT Official Guidelines</a>
+      </article>
+    </body>
+    </html>
+    """,
+    "https://erasmus-plus.ec.europa.eu/opportunities/individuals/students/erasmus-mundus-joint-masters": """
+    <!DOCTYPE html>
+    <html lang="en">
+    <head><title>Erasmus Mundus Joint Masters Scholarships - Erasmus+</title></head>
+    <body>
+      <article class="scholarship-card">
+        <h2>Erasmus Mundus Joint Masters Scholarship AY 2026-2027</h2>
+        <p class="description">
+          European Union Erasmus+ flagship graduate scholarship funding full master's studies across
+          consortia of European universities, open to top-ranked applicants from the Philippines and worldwide.
+        </p>
+        <span class="application-deadline" data-deadline="2027-03-15">March 15, 2027</span>
+        <span class="status" data-status="open">Open</span>
+        <ul class="eligibility">
+          <li>Open to applicants from the Philippines and worldwide holding a completed first higher education degree applying for a master's postgraduate program.</li>
+          <li>Strong academic record and English proficiency meeting host consortium admission standards.</li>
+        </ul>
+        <ul class="benefits">
+          <li>Full tuition and participation costs waiver across partner European universities.</li>
+          <li>Monthly living allowance plus international travel and visa installation contribution.</li>
+        </ul>
+        <ul class="requirements">
+          <li>Official Transcript of Records (TOR) and Degree Diploma</li>
+          <li>Motivation Letter, Curriculum Vitae, and Two Academic References</li>
+          <li>Valid Passport and English Language Proficiency Certificate</li>
+        </ul>
+        <a class="apply-link" href="https://erasmus-plus.ec.europa.eu/opportunities/individuals/students/erasmus-mundus-joint-masters">Explore Erasmus Mundus Catalogue</a>
       </article>
     </body>
     </html>

@@ -12,7 +12,7 @@ This guide documents how to configure, trigger, inspect, and troubleshoot the Gi
 | **CI** | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Push to `main`/`master`, pull requests, and manual `workflow_dispatch` | Runs `ruff check .`, `pytest -v`, and an end-to-end CLI curated pipeline smoke test. |
 
 **Concurrency & Safety Defaults:**
-- `scrape.yml` uses `concurrency: group: scholarship-collection` with `cancel-in-progress: false` so overlapping scheduled/manual runs queue instead of interrupting an active database write. Timeout: `20 minutes`.
+- `scrape.yml` uses `concurrency: group: scholarship-collection` with `cancel-in-progress: false` so overlapping scheduled/manual runs queue instead of interrupting an active database write. Timeout: `30 minutes`.
 - `ci.yml` uses `cancel-in-progress: true` per git ref so outdated push/PR runs cancel cleanly. Timeout: `10 minutes`.
 - Both workflows request read-only `permissions: contents: read`.
 
@@ -121,7 +121,7 @@ Configure these under **Settings → Secrets and variables → Actions**.
 | `extractor` | choice | `dynamic` | `dynamic`, `deterministic` | `dynamic` runs Ghost (Gemini) multi-hop extraction with automatic deterministic fallback; `deterministic` disables LLM calls and uses HTML/PDF heuristics only. |
 | `target_url` | string | `""` | Any public `http(s)://` URL | Optional single scholarship website URL to run via `scrape-url` in `live` mode (overrides `sources`). |
 | `sources` | string | `""` (all) | Comma-separated slugs or adapter keys | Limits execution to specific built-in or saved `custom_sources.json` connectors. Unknown values fail immediately with exit code `2` and print valid slugs. |
-| `max_pages` | string | `"8"` | Integer $\ge 1$ | Maximum pages fetched per source during dynamic multi-hop crawling. |
+| `max_pages` | string | `"5"` | Integer $\ge 1$ | Maximum pages fetched per source during dynamic multi-hop crawling. |
 | `max_depth` | string | `"2"` | Integer $\ge 0$ | Maximum hop depth per source during dynamic multi-hop crawling. |
 | `force_browser` | boolean | `false` | `true` / `false` | Forces headless browser rendering for HTML pages instead of trying `httpx` first (`live` mode only). |
 | `no_skip_unchanged` | boolean | `false` | `true` / `false` | Re-extracts documents even if their SHA-256 `content_hash` already exists in `source_documents`. |
@@ -132,30 +132,40 @@ Configure these under **Settings → Secrets and variables → Actions**.
 
 You can pass either the short **Provider Slug** or the full **Adapter Key** in the `sources` input (case-insensitive, comma-separated):
 
-| Provider Slug | Adapter Key | Provider | Target URL |
-| --- | --- | --- | --- |
-| `ched` | `ched_stufaps` | Commission on Higher Education (CHED) | `https://ched.gov.ph/stufaps/` |
-| `dost-sei` | `dost_sei` | DOST - Science Education Institute (DOST-SEI) | `https://sei.dost.gov.ph/` |
-| `unifast` | `unifast_programs` | UniFAST | `https://unifast.gov.ph/` |
-| `tesda` | `tesda_scholarships` | TESDA | `https://www.tesda.gov.ph/About/TESDA/1280` |
-| `up` | `up_scholarships` | University of the Philippines (UP) | `https://osg.up.edu.ph/` |
-| `ateneo` | `ateneo_scholarships` | Ateneo de Manila University | `https://www.ateneo.edu/college/scholarships` |
-| `dlsu` | `dlsu_scholarships` | De La Salle University (DLSU) | `https://www.dlsu.edu.ph/admissions/scholarships/` |
-| `sm-foundation` | `sm_foundation` | SM Foundation | `https://www.sm-foundation.org/what_we_do/college-scholarship-program/` |
+| Provider Slug | Adapter Key | Provider | Category | Target URL |
+| --- | --- | --- | --- | --- |
+| `ched` | `ched_stufaps` | Commission on Higher Education (CHED) | Government | `https://ched.gov.ph/stufaps/` |
+| `dost-sei` | `dost_sei` | DOST - Science Education Institute (DOST-SEI) | Government | `https://sei.dost.gov.ph/` |
+| `unifast` | `unifast_programs` | UniFAST | Government | `https://unifast.gov.ph/` |
+| `tesda` | `tesda_scholarships` | TESDA | Government | `https://www.tesda.gov.ph/About/TESDA/1280` |
+| `da-ati` | `da_ati_scholarships` | DA - Agricultural Training Institute (DA-ATI) | Government | `https://ati2.da.gov.ph/ati-main/content/scholarships_updated` |
+| `qc-scholarship` | `qc_scholarship` | Quezon City Government (QCYDO) | Government | `https://quezoncity.gov.ph/program/qc-scholarship-program/` |
+| `up` | `up_scholarships` | University of the Philippines (UP) | University | `https://osg.up.edu.ph/` |
+| `ateneo` | `ateneo_scholarships` | Ateneo de Manila University | University | `https://www.ateneo.edu/college/scholarships` |
+| `dlsu` | `dlsu_scholarships` | De La Salle University (DLSU) | University | `https://www.dlsu.edu.ph/admissions/scholarships/` |
+| `ust` | `ust_scholarships` | University of Santo Tomas (UST) | University | `https://www.ust.edu.ph/administrative-offices/office-for-student-affairs/` |
+| `mapua` | `mapua_scholarships` | Mapúa University | University | `https://www.mapua.edu.ph/scholarship-and-financial-aid/` |
+| `sm-foundation` | `sm_foundation` | SM Foundation | Foundation | `https://www.sm-foundation.org/what_we_do/college-scholarship-program/` |
+| `megaworld-foundation` | `megaworld_foundation` | Megaworld Foundation | Foundation | `https://www.megaworldfoundation.com/scholarship_program` |
+| `gokongwei-foundation` | `gokongwei_foundation` | Gokongwei Brothers Foundation (GBF) | Foundation | `https://www.gokongweibrothersfoundation.org/programs/gbf-stem-scholarship-for-excellence` |
+| `ayala-foundation` | `ayala_foundation` | Ayala Foundation | Foundation | `https://ayalafoundation.org/programs/scholarships/` |
+| `fulbright-ph` | `fulbright_ph` | Fulbright Philippines (PAEF) | International | `https://www.fulbright.org.ph/index.php/services/grants-for-filipinos` |
+| `mext-japan` | `mext_japan` | Japanese Government (MEXT) | International | `https://www.studyinjapan.go.jp/en/planning/scholarships/mext-scholarships/` |
+| `erasmus-mundus` | `erasmus_mundus` | European Union (Erasmus+) | International | `https://erasmus-plus.ec.europa.eu/opportunities/individuals/students/erasmus-mundus-joint-masters` |
 
 ### Common CLI Recipes (`gh`)
 
 ```bash
-# 1. Run all 8 sources live (same as the 12-hour schedule)
+# 1. Run all 18 built-in (plus custom) sources live
 gh workflow run scrape.yml
 
-# 2. Scrape only CHED and DOST-SEI with forced browser rendering
+# 2. Scrape specific sources with forced browser rendering
 gh workflow run scrape.yml \
   -f mode=live \
-  -f sources=ched,dost-sei \
+  -f sources=ched,dost-sei,ust,megaworld-foundation \
   -f force_browser=true
 
-# 3. Re-extract all 8 sources ignoring SHA-256 unchanged short-circuit
+# 3. Re-extract all built-in sources ignoring SHA-256 unchanged short-circuit
 gh workflow run scrape.yml \
   -f mode=live \
   -f no_skip_unchanged=true

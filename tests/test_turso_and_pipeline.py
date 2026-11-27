@@ -30,16 +30,16 @@ def test_full_pipeline_scrape_deduplication_and_change_detection() -> None:
     fetcher = TieredFetcher(config=config, http_fetcher=HttpFetcher(config, client=http_client))
 
     try:
-        adapters = get_registered_adapters()
+        adapters = get_registered_adapters(include_custom=False)
         runner = PipelineRunner(repository=repo, fetcher=fetcher)
 
         first_run = runner.run_all(adapters)
         assert all(s.status == "completed" for s in first_run)
         stats_after_first = repo.get_stats()
-        assert stats_after_first["providers"] == 8
-        assert stats_after_first["sources"] == 8
-        assert stats_after_first["scholarship_programs"] == 9
-        assert stats_after_first["scholarship_cycles"] == 9
+        assert stats_after_first["providers"] == 18
+        assert stats_after_first["sources"] == 18
+        assert stats_after_first["scholarship_programs"] == 21
+        assert stats_after_first["scholarship_cycles"] == 21
 
         # Second run with identical content hashes must short-circuit all documents
         second_run = runner.run_all(adapters)
@@ -73,7 +73,7 @@ def test_full_pipeline_scrape_deduplication_and_change_detection() -> None:
         assert outcome.changes_detected >= 1
 
         stats_after_update = repo.get_stats()
-        assert stats_after_update["scholarship_programs"] == 9
+        assert stats_after_update["scholarship_programs"] == 21
         assert stats_after_update["content_changes"] >= 1
 
         # Verify FTS5 search

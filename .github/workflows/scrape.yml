@@ -29,7 +29,7 @@ on:
         type: string
         default: ""
       sources:
-        description: "Comma-separated source keys or slugs (e.g., ched,dost-sei,up). Empty runs all built-in + custom sources."
+        description: "Comma-separated source keys or slugs (e.g., ched,dost-sei,ust,megaworld-foundation,fulbright-ph). Empty runs all built-in + custom sources."
         required: false
         type: string
         default: ""
@@ -37,7 +37,7 @@ on:
         description: "Maximum pages fetched per source in dynamic multi-hop mode"
         required: false
         type: string
-        default: "8"
+        default: "5"
       max_depth:
         description: "Maximum link hop depth per source in dynamic multi-hop mode"
         required: false
@@ -79,7 +79,7 @@ jobs:
   scrape:
     name: Collect Philippine Scholarships
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository

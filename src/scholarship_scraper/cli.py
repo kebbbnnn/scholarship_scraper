@@ -115,7 +115,7 @@ def build_parser() -> argparse.ArgumentParser:
     scrape_parser.add_argument(
         "--seed-curated",
         action="store_true",
-        help="Seed verified offline fixture snapshots for all 8 Philippine sources into Turso/SQLite.",
+        help="Seed verified offline fixture snapshots for all built-in scholarship sources into Turso/SQLite.",
     )
     scrape_parser.add_argument(
         "--summary-file",

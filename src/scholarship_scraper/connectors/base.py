@@ -41,6 +41,8 @@ class ScholarshipSourceAdapter(ABC):
     source_type: SourceType = SourceType.HTML
     requires_browser: bool = False
     health_landmarks: tuple[str, ...] = ()
+    default_category: str = "general"
+    default_program_name: str = ""
 
     def discover(self, fetcher: TieredFetcher) -> list[DiscoveredDocument]:
         """Discover scholarship announcement documents from base_url."""
@@ -104,6 +106,38 @@ class ScholarshipSourceAdapter(ABC):
             status_code=fetched.status_code,
             landmarks_found=found,
             message=msg,
+        )
+
+
+class HtmlScholarshipConnector(ScholarshipSourceAdapter):
+    """Standard built-in connector using structured HTML card parsing with text/PDF fallback."""
+
+    def extract(
+        self,
+        document: DiscoveredDocument,
+        content: FetchedContent,
+    ) -> list[ExtractedScholarship]:
+        source_url = content.canonical_url or document.url
+        if content.document_type == DocumentType.HTML and content.raw_html:
+            cards = parse_structured_html_cards(
+                html=content.raw_html,
+                source_url=source_url,
+                provider_name=self.provider_name,
+                provider_slug=self.provider_slug,
+                provider_type=self.provider_type,
+                default_category=self.default_category,
+            )
+            if cards:
+                return cards
+
+        return parse_text_announcement(
+            text=content.text_content,
+            source_url=source_url,
+            default_name=self.default_program_name or self.source_name,
+            provider_name=self.provider_name,
+            provider_slug=self.provider_slug,
+            provider_type=self.provider_type,
+            default_category=self.default_category,
         )
 
 

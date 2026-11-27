@@ -19,7 +19,10 @@ from scholarship_scraper.config import (
     ExtractorMode,
     ScraperConfig,
 )
-from scholarship_scraper.connectors.registry import get_registered_adapters
+from scholarship_scraper.connectors.registry import (
+    get_builtin_adapters,
+    get_registered_adapters,
+)
 from scholarship_scraper.fetcher.http import HttpFetcher
 from scholarship_scraper.fetcher.tiered import TieredFetcher
 
@@ -91,14 +94,15 @@ def test_cli_sources_add_list_remove_and_registry_integration(
     assert added["slug"] == "megaworld"
     assert added["max_pages"] == 5
 
-    # Registered adapters include the 8 built-in sources plus the saved custom source
+    # Registered adapters include all built-in sources plus the saved custom source
+    expected_builtin = len(get_builtin_adapters())
     all_adapters = get_registered_adapters(custom_sources_path=custom_file)
-    assert len(all_adapters) == 9
+    assert len(all_adapters) == expected_builtin + 1
     assert any(a.provider_slug == "megaworld" and a.source_key == "custom_megaworld" for a in all_adapters)
 
     # Curated seed mode ignores custom sources
     builtin_only = get_registered_adapters(custom_sources_path=custom_file, include_custom=False)
-    assert len(builtin_only) == 8
+    assert len(builtin_only) == expected_builtin
 
     assert main(["sources", "list"]) == 0
     listed = json.loads(capsys.readouterr().out)

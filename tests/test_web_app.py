@@ -32,7 +32,7 @@ def _create_seeded_repository() -> tuple[SqliteDatabaseClient, ScholarshipReposi
     fetcher = TieredFetcher(config=config, http_fetcher=HttpFetcher(config, client=http_client))
     try:
         runner = PipelineRunner(repository=repo, fetcher=fetcher)
-        runner.run_all(get_registered_adapters())
+        runner.run_all(get_registered_adapters(include_custom=False))
     finally:
         fetcher.close()
         http_client.close()
@@ -68,6 +68,7 @@ def test_web_app_static_assets_and_security_headers() -> None:
             assert "text/html" in index_res.headers["content-type"]
             assert index_res.headers["x-content-type-options"] == "nosniff"
             assert "SCHOLARSHIP PH" in index_res.text
+            assert 'data-provider-type="international"' in index_res.text
 
             tokens_res = client.get("/tokens.css")
             assert tokens_res.status_code == 200
@@ -95,9 +96,9 @@ def test_web_api_scholarships_filtering_and_detail() -> None:
             all_res = client.get("/api/scholarships")
             assert all_res.status_code == 200
             payload = all_res.json()
-            assert payload["total"] == 9
-            assert payload["filtered_count"] == 9
-            assert len(payload["items"]) == 9
+            assert payload["total"] == 21
+            assert payload["filtered_count"] == 21
+            assert len(payload["items"]) == 21
 
             # Hyphenated queries like DOST-SEI must never break search
             dost_res = client.get(f"/api/scholarships?q={quote('DOST-SEI')}")
@@ -106,12 +107,24 @@ def test_web_api_scholarships_filtering_and_detail() -> None:
             assert len(dost_items) == 1
             assert "DOST" in dost_items[0]["program_name"]
 
-            # Provider type filter
+            # Provider type filters (university, foundation, international)
             uni_res = client.get("/api/scholarships?provider_type=university")
             assert uni_res.status_code == 200
             uni_items = uni_res.json()["items"]
-            assert len(uni_items) == 3
+            assert len(uni_items) == 7
             assert all(item["provider_type"] == "university" for item in uni_items)
+
+            intl_res = client.get("/api/scholarships?provider_type=international")
+            assert intl_res.status_code == 200
+            intl_items = intl_res.json()["items"]
+            assert len(intl_items) == 3
+            assert all(item["provider_type"] == "international" for item in intl_items)
+
+            fnd_res = client.get("/api/scholarships?provider_type=foundation")
+            assert fnd_res.status_code == 200
+            fnd_items = fnd_res.json()["items"]
+            assert len(fnd_items) == 4
+            assert all(item["provider_type"] == "foundation" for item in fnd_items)
 
             # Detail endpoint
             cycle_id = dost_items[0]["cycle_id"]
@@ -140,15 +153,15 @@ def test_web_api_stats_sources_and_eligibility_match() -> None:
             stats_res = client.get("/api/stats")
             assert stats_res.status_code == 200
             stats_data = stats_res.json()
-            assert stats_data["stats"]["providers"] == 8
-            assert stats_data["summary"]["total_cycles"] == 9
-            assert stats_data["summary"]["open_cycles"] == 9
+            assert stats_data["stats"]["providers"] == 18
+            assert stats_data["summary"]["total_cycles"] == 21
+            assert stats_data["summary"]["open_cycles"] == 21
             assert stats_data["summary"]["next_deadline"] is not None
 
             sources_res = client.get("/api/sources")
             assert sources_res.status_code == 200
             sources_data = sources_res.json()
-            assert sources_data["total"] == 8
+            assert sources_data["total"] == 18
             assert all(src["latest_run"]["status"] == "completed" for src in sources_data["sources"])
 
             # Valid eligibility match request
@@ -165,8 +178,8 @@ def test_web_api_stats_sources_and_eligibility_match() -> None:
             )
             assert match_res.status_code == 200
             match_data = match_res.json()
-            assert match_data["counts"]["eligible"] >= 3
-            assert len(match_data["matches"]) == 9
+            assert match_data["counts"]["eligible"] >= 5
+            assert len(match_data["matches"]) == 21
 
             # Out-of-range GWA returns clean 400 validation error
             bad_gwa_res = client.post("/api/match", json={"gwa": 150})

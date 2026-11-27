@@ -11,6 +11,8 @@ from scholarship_scraper.models import (
 )
 from scholarship_scraper.pipeline.normalizer import (
     extract_academic_cycle_name,
+    infer_courses,
+    infer_education_levels,
     normalize_extracted_scholarship,
     parse_gwa_requirement,
     parse_philippine_date,
@@ -76,3 +78,18 @@ def test_normalize_extracted_scholarship_creates_structured_rules_and_benefits()
     assert RuleType.MAX_HOUSEHOLD_INCOME in rule_types
     assert len(normalized.structured_benefits) == 2
     assert len(normalized.structured_requirements) == 2
+
+
+def test_infer_levels_and_courses_respect_word_boundaries() -> None:
+    # "undergraduate scholarship" must not trigger GRADUATE, and "system" / "higher education"
+    # must not falsely trigger STEM or Education course restrictions.
+    text = (
+        "Higher education undergraduate scholarship across the university system "
+        "providing educational assistance to tertiary education students."
+    )
+    assert infer_education_levels(text) == [EducationLevel.UNDERGRADUATE]
+    assert infer_courses(text) == []
+
+    # Explicit degree mentions still match cleanly.
+    explicit = "Priority courses: Computer Science, STEM, Accountancy, and Education."
+    assert infer_courses(explicit) == ["STEM", "Computer Science", "Education", "Accountancy"]

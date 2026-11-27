@@ -10,19 +10,8 @@ from urllib.parse import urlparse
 
 from pydantic import BaseModel, Field
 
-from scholarship_scraper.connectors.base import (
-    ScholarshipSourceAdapter,
-    parse_structured_html_cards,
-    parse_text_announcement,
-)
-from scholarship_scraper.models import (
-    DiscoveredDocument,
-    DocumentType,
-    ExtractedScholarship,
-    FetchedContent,
-    ProviderType,
-    SourceType,
-)
+from scholarship_scraper.connectors.base import HtmlScholarshipConnector
+from scholarship_scraper.models import ProviderType, SourceType
 
 DEFAULT_CUSTOM_SOURCES_PATH = Path("custom_sources.json")
 
@@ -88,8 +77,8 @@ def derive_origin_url(url: str) -> str:
     return url.strip()
 
 
-class DynamicSiteAdapter(ScholarshipSourceAdapter):
-    """Generic ScholarshipSourceAdapter backed by any provider URL with deterministic fallback."""
+class DynamicSiteAdapter(HtmlScholarshipConnector):
+    """Generic HtmlScholarshipConnector backed by any provider URL with deterministic fallback."""
 
     def __init__(self, spec: CustomSourceSpec) -> None:
         normalized = spec.normalized()
@@ -112,6 +101,7 @@ class DynamicSiteAdapter(ScholarshipSourceAdapter):
         self.requires_browser = normalized.requires_browser
         self.health_landmarks = ("scholarship", "grant", "program", "apply")
         self.default_category = normalized.default_category or "general"
+        self.default_program_name = normalized.source_name
         self.max_pages = normalized.max_pages
         self.max_depth = normalized.max_depth
         self.infer_provider_metadata = not explicit_provider_name
@@ -138,35 +128,6 @@ class DynamicSiteAdapter(ScholarshipSourceAdapter):
             requires_browser=requires_browser,
         )
         return cls(spec)
-
-    def extract(
-        self,
-        document: DiscoveredDocument,
-        content: FetchedContent,
-    ) -> list[ExtractedScholarship]:
-        """Deterministic fallback extraction when Ghost LLM is unavailable or rate-limited."""
-        source_url = content.canonical_url or document.url
-        if content.document_type == DocumentType.HTML and content.raw_html:
-            cards = parse_structured_html_cards(
-                html=content.raw_html,
-                source_url=source_url,
-                provider_name=self.provider_name,
-                provider_slug=self.provider_slug,
-                provider_type=self.provider_type,
-                default_category=self.default_category,
-            )
-            if cards:
-                return cards
-
-        return parse_text_announcement(
-            text=content.text_content,
-            source_url=source_url,
-            default_name=self.source_name,
-            provider_name=self.provider_name,
-            provider_slug=self.provider_slug,
-            provider_type=self.provider_type,
-            default_category=self.default_category,
-        )
 
 
 def load_custom_sources(path: Path) -> list[CustomSourceSpec]:

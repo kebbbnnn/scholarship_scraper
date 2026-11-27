@@ -254,7 +254,10 @@ def infer_education_levels(text: str) -> list[EducationLevel]:
         )
     ):
         levels.append(EducationLevel.UNDERGRADUATE)
-    if any(kw in lower for kw in ("master's", "masters", "doctoral", "phd", "graduate scholarship", "postgraduate")):
+    if any(
+        re.search(rf"\b{re.escape(kw)}\b", lower)
+        for kw in ("master's", "masters", "doctoral", "phd", "graduate scholarship", "postgraduate")
+    ):
         levels.append(EducationLevel.GRADUATE)
     if any(kw in lower for kw in ("tesda", "tech-voc", "technical-vocational", "tvet", "vocational")):
         levels.append(EducationLevel.VOCATIONAL)
@@ -282,9 +285,11 @@ def infer_regions(text: str) -> list[str]:
 
 def infer_courses(text: str) -> list[str]:
     lower = text.lower()
+    # Strip institutional phrases so "higher/tertiary education" is not misread as an Education major.
+    course_scan_text = re.sub(r"\b(?:higher|tertiary|secondary|basic)\s+education\b", " ", lower)
     courses: list[str] = []
     for phrase, label in COURSE_KEYWORDS.items():
-        if phrase in lower and label not in courses:
+        if re.search(rf"\b{re.escape(phrase)}\b", course_scan_text) and label not in courses:
             courses.append(label)
     return courses
 
