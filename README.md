@@ -2,7 +2,7 @@
 
 Zero-budget Philippine scholarship discovery, extraction, normalization, deduplication, and eligibility-matching pipeline powered by **[oss-invisible/playwright](https://github.com/oss-invisible/playwright)** (`invisible-playwright`) and **[Turso](https://turso.tech)** (libSQL / SQLite).
 
-See [docs/design.md](docs/design.md) for the full architecture specification and [docs/github-actions.md](docs/github-actions.md) for the complete GitHub Actions operational guide.
+See [docs/dynamic-scraping.md](docs/dynamic-scraping.md) for the dynamic LLM scraping how-to guide (`kebbbnnn/ghost` + Gemini), [docs/github-actions.md](docs/github-actions.md) for the GitHub Actions operational guide, and [docs/design.md](docs/design.md) / [docs/dynamic-llm-scraping-design.md](docs/dynamic-llm-scraping-design.md) for the architecture specifications.
 
 ## Highlights
 
