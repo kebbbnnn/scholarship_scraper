@@ -4,12 +4,16 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from scholarship_scraper.connectors.base import ScholarshipSourceAdapter
 from scholarship_scraper.db.repository import ScholarshipRepository
 from scholarship_scraper.fetcher.tiered import TieredFetcher
 from scholarship_scraper.models import FetchStatus, SourceHealth
 from scholarship_scraper.pipeline.normalizer import normalize_extracted_scholarship
+
+if TYPE_CHECKING:
+    from scholarship_scraper.pipeline.crawler import DynamicCrawler
 
 
 @dataclass(frozen=True)
@@ -31,9 +35,11 @@ class PipelineRunner:
         self,
         repository: ScholarshipRepository,
         fetcher: TieredFetcher,
+        dynamic_crawler: DynamicCrawler | None = None,
     ) -> None:
         self._repo = repository
         self._fetcher = fetcher
+        self._dynamic_crawler = dynamic_crawler
 
     def seed_sources(self, adapters: Sequence[ScholarshipSourceAdapter]) -> None:
         for adapter in adapters:
@@ -57,11 +63,18 @@ class PipelineRunner:
         self,
         adapters: Sequence[ScholarshipSourceAdapter],
         skip_unchanged: bool = True,
+        max_pages: int | None = None,
+        max_depth: int | None = None,
     ) -> list[SourceRunSummary]:
         self.seed_sources(adapters)
         summaries: list[SourceRunSummary] = []
         for adapter in adapters:
-            summary = self.run_single(adapter, skip_unchanged=skip_unchanged)
+            summary = self.run_single(
+                adapter,
+                skip_unchanged=skip_unchanged,
+                max_pages=max_pages,
+                max_depth=max_depth,
+            )
             summaries.append(summary)
         return summaries
 
@@ -69,6 +82,8 @@ class PipelineRunner:
         self,
         adapter: ScholarshipSourceAdapter,
         skip_unchanged: bool = True,
+        max_pages: int | None = None,
+        max_depth: int | None = None,
     ) -> SourceRunSummary:
         provider_id = self._repo.ensure_provider(
             name=adapter.provider_name,
@@ -99,6 +114,37 @@ class PipelineRunner:
         last_engine = "httpx"
 
         try:
+            if self._dynamic_crawler is not None:
+                outcome = self._dynamic_crawler.crawl_adapter(
+                    adapter,
+                    provider_id=provider_id,
+                    source_id=source_id,
+                    skip_unchanged=skip_unchanged,
+                    max_pages=max_pages,
+                    max_depth=max_depth,
+                )
+                self._repo.finish_scraper_run(
+                    run_id=run_id,
+                    source_id=source_id,
+                    status=outcome.status,
+                    engine_used=outcome.engine_used,
+                    documents_discovered=outcome.documents_discovered,
+                    documents_extracted=outcome.documents_extracted,
+                    scholarships_upserted=outcome.scholarships_upserted,
+                    duplicates_skipped=outcome.duplicates_skipped,
+                    error_message=outcome.error_message,
+                )
+                return SourceRunSummary(
+                    adapter_key=adapter.source_key,
+                    status=outcome.status,
+                    engine_used=outcome.engine_used,
+                    documents_discovered=outcome.documents_discovered,
+                    documents_extracted=outcome.documents_extracted,
+                    scholarships_upserted=outcome.scholarships_upserted,
+                    duplicates_skipped=outcome.duplicates_skipped,
+                    error_message=outcome.error_message,
+                )
+
             discovered_docs = adapter.discover(self._fetcher)
             docs_discovered = len(discovered_docs)
 

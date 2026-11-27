@@ -12,7 +12,11 @@ See [docs/design.md](docs/design.md) for the full architecture specification and
   - Halts cleanly with `status="blocked_challenge"` if an active interactive CAPTCHA/Turnstile gate is encountered.
 - **Turso (libSQL) & Local SQLite Parity:**
   - Connects to remote Turso databases (`libsql://<db>.turso.io` or `https://<db>.turso.io`) over Turso's Hrana v2 HTTP pipeline API (`/v2/pipeline`) with zero native C/Rust build issues, or runs offline against a local SQLite file (`file:scholarships.db`).
-- **8 Tier-1 Philippine Scholarship Connectors:**
+- **Dynamic LLM Extraction & Multi-Hop Crawling ([`kebbbnnn/ghost`](https://github.com/kebbbnnn/ghost) + Gemini):**
+  - Embeds `ghost` in-process (`model="gemini"`, no API key or separate server required, with optional `GHOST_BASE_URL` proxy override) to dynamically extract structured scholarship programs, deadlines, benefits, eligibility rules, and requirements from arbitrary layouts.
+  - Performs bounded multi-hop crawling (`--max-pages`, `--max-depth`) combining scholarship extraction and same-domain link selection in a single Gemini call per changed page, with strict Pydantic/grounding validation, SSRF guards, and an automatic rate-limit circuit breaker that falls back to deterministic HTML/PDF extraction without losing partial progress.
+  - Supports ad-hoc scraping of any website via `scholarship-scraper scrape-url <url>` and persistent saved provider URLs in [`custom_sources.json`](custom_sources.json) (`scholarship-scraper sources add/list/remove`).
+- **8 Built-in Tier-1 Philippine Scholarship Connectors + Custom URLs:**
   - **Government:** CHED (`ched_stufaps`), DOST-SEI (`dost_sei`), UniFAST (`unifast_programs`), TESDA (`tesda_scholarships`)
   - **Universities & Foundations:** UP (`up_scholarships`), Ateneo (`ateneo_scholarships`), DLSU (`dlsu_scholarships`), SM Foundation (`sm_foundation`)
 - **3-Layer Deduplication & Change Tracking:**
@@ -33,8 +37,15 @@ uv run invisible-playwright fetch
 # 3. Initialize the database (defaults to local file:scholarships.db, or set TURSO_DATABASE_URL & TURSO_AUTH_TOKEN)
 uv run scholarship-scraper init-db
 
-# 4. Seed and verify pipeline with curated Philippine scholarship snapshots (or omit --seed-curated for live network)
+# 4. Seed and verify pipeline with curated Philippine scholarship snapshots (or omit --seed-curated for live dynamic LLM scraping)
 uv run scholarship-scraper scrape --seed-curated
+
+# 4b. Dynamically scrape ANY scholarship provider website with Ghost (Gemini)
+uv run scholarship-scraper scrape-url "https://www.sm-foundation.org/what_we_do/college-scholarship-program/" --max-pages 4 --max-depth 1
+
+# 4c. Save custom provider URLs into custom_sources.json for repeat runs
+uv run scholarship-scraper sources add "https://www.sm-foundation.org/what_we_do/college-scholarship-program/" --slug sm-custom --provider-name "SM Foundation"
+uv run scholarship-scraper sources list
 
 # 5. View database statistics
 uv run scholarship-scraper stats

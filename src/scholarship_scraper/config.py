@@ -12,6 +12,13 @@ DEFAULT_DATABASE_URL = "file:scholarships.db"
 DEFAULT_TIMEZONE = "Asia/Manila"
 DEFAULT_HTTP_TIMEOUT_SECONDS = 25.0
 DEFAULT_RATE_LIMIT_DELAY_SECONDS = 1.0
+DEFAULT_LLM_MODEL = "gemini"
+DEFAULT_LLM_TIMEOUT_SECONDS = 90.0
+DEFAULT_LLM_DELAY_SECONDS = 2.0
+DEFAULT_LLM_MAX_CHARS = 24_000
+DEFAULT_MAX_PAGES_PER_SOURCE = 8
+DEFAULT_MAX_CRAWL_DEPTH = 2
+DEFAULT_CUSTOM_SOURCES_PATH = "custom_sources.json"
 DEFAULT_USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) "
     "Gecko/20100101 Firefox/159.0"
@@ -22,6 +29,14 @@ class BrowserEngineMode(StrEnum):
     AUTO = "auto"
     INVISIBLE = "invisible"
     PLAYWRIGHT = "playwright"
+
+
+class ExtractorMode(StrEnum):
+    DYNAMIC = "dynamic"
+    DETERMINISTIC = "deterministic"
+
+
+DEFAULT_EXTRACTOR_MODE = ExtractorMode.DYNAMIC
 
 
 def supports_invisible_playwright_binary() -> bool:
@@ -59,6 +74,15 @@ class ScraperConfig:
     rate_limit_delay_seconds: float = DEFAULT_RATE_LIMIT_DELAY_SECONDS
     user_agent: str = DEFAULT_USER_AGENT
     browser_seed: int | None = None
+    extractor_mode: ExtractorMode = DEFAULT_EXTRACTOR_MODE
+    llm_model: str = DEFAULT_LLM_MODEL
+    ghost_base_url: str | None = None
+    llm_timeout_seconds: float = DEFAULT_LLM_TIMEOUT_SECONDS
+    llm_delay_seconds: float = DEFAULT_LLM_DELAY_SECONDS
+    llm_max_chars: int = DEFAULT_LLM_MAX_CHARS
+    max_pages_per_source: int = DEFAULT_MAX_PAGES_PER_SOURCE
+    max_crawl_depth: int = DEFAULT_MAX_CRAWL_DEPTH
+    custom_sources_path: Path = Path(DEFAULT_CUSTOM_SOURCES_PATH)
 
     @classmethod
     def from_env(cls, env_file: Path | None = None) -> ScraperConfig:
@@ -74,6 +98,13 @@ class ScraperConfig:
             else BrowserEngineMode.AUTO
         )
 
+        raw_extractor = os.getenv("SCRAPER_EXTRACTOR_MODE", "").strip().lower()
+        extractor_mode = (
+            ExtractorMode(raw_extractor)
+            if raw_extractor in ExtractorMode._value2member_map_
+            else DEFAULT_EXTRACTOR_MODE
+        )
+
         proxy_server = os.getenv("SCRAPER_PROXY_SERVER", "").strip()
         proxy = (
             ProxyConfig(
@@ -87,6 +118,9 @@ class ScraperConfig:
 
         raw_seed = os.getenv("SCRAPER_BROWSER_SEED", "").strip()
         browser_seed = int(raw_seed) if raw_seed.isdigit() else None
+
+        raw_custom_path = os.getenv("SCRAPER_CUSTOM_SOURCES_PATH", "").strip()
+        custom_sources_path = Path(raw_custom_path or DEFAULT_CUSTOM_SOURCES_PATH)
 
         return cls(
             turso_database_url=(
@@ -106,6 +140,33 @@ class ScraperConfig:
                 DEFAULT_RATE_LIMIT_DELAY_SECONDS,
             ),
             browser_seed=browser_seed,
+            extractor_mode=extractor_mode,
+            llm_model=os.getenv("SCRAPER_LLM_MODEL", "").strip() or DEFAULT_LLM_MODEL,
+            ghost_base_url=os.getenv("GHOST_BASE_URL", "").strip() or None,
+            llm_timeout_seconds=_parse_float_env(
+                "SCRAPER_LLM_TIMEOUT_SECONDS",
+                DEFAULT_LLM_TIMEOUT_SECONDS,
+            ),
+            llm_delay_seconds=_parse_float_env(
+                "SCRAPER_LLM_DELAY_SECONDS",
+                DEFAULT_LLM_DELAY_SECONDS,
+            ),
+            llm_max_chars=_parse_int_env(
+                "SCRAPER_LLM_MAX_CHARS",
+                DEFAULT_LLM_MAX_CHARS,
+                minimum=2_000,
+            ),
+            max_pages_per_source=_parse_int_env(
+                "SCRAPER_MAX_PAGES_PER_SOURCE",
+                DEFAULT_MAX_PAGES_PER_SOURCE,
+                minimum=1,
+            ),
+            max_crawl_depth=_parse_int_env(
+                "SCRAPER_MAX_CRAWL_DEPTH",
+                DEFAULT_MAX_CRAWL_DEPTH,
+                minimum=0,
+            ),
+            custom_sources_path=custom_sources_path,
         )
 
     def resolve_effective_browser_engine(self) -> BrowserEngineMode:
@@ -121,6 +182,13 @@ def _parse_float_env(env_key: str, default: float) -> float:
     if not raw_value:
         return default
     return float(raw_value)
+
+
+def _parse_int_env(env_key: str, default: int, *, minimum: int = 0) -> int:
+    raw_value = os.getenv(env_key, "").strip()
+    if not raw_value:
+        return default
+    return max(minimum, int(raw_value))
 
 
 def _load_dotenv(dotenv_path: Path) -> None:

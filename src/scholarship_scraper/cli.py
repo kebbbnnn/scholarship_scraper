@@ -8,8 +8,15 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from scholarship_scraper.config import ScraperConfig
+from scholarship_scraper.config import ExtractorMode, ScraperConfig
 from scholarship_scraper.connectors.base import ScholarshipSourceAdapter
+from scholarship_scraper.connectors.dynamic import (
+    CustomSourceSpec,
+    DynamicSiteAdapter,
+    load_custom_sources,
+    remove_custom_source,
+    upsert_custom_source,
+)
 from scholarship_scraper.connectors.registry import get_registered_adapters
 from scholarship_scraper.db.repository import ScholarshipRepository
 from scholarship_scraper.db.turso_client import (
@@ -17,10 +24,18 @@ from scholarship_scraper.db.turso_client import (
     describe_database_backend,
 )
 from scholarship_scraper.fetcher.tiered import TieredFetcher
+from scholarship_scraper.llm.client import GhostGeminiClient
+from scholarship_scraper.llm.extractor import PageExtractor
 from scholarship_scraper.models import (
     EducationLevel,
+    ProviderType,
     StudentProfile,
     VerificationStatus,
+)
+from scholarship_scraper.pipeline.crawler import (
+    DynamicCrawler,
+    UnsafeUrlError,
+    validate_public_http_url,
 )
 from scholarship_scraper.pipeline.eligibility import match_student_profile
 from scholarship_scraper.pipeline.runner import PipelineRunner, SourceRunSummary
@@ -39,7 +54,10 @@ class UnknownSourceError(ValueError):
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="scholarship-scraper",
-        description="Philippine scholarship aggregation pipeline powered by invisible-playwright and Turso (libSQL).",
+        description=(
+            "Philippine scholarship aggregation pipeline powered by invisible-playwright, "
+            "Ghost (Gemini), and Turso (libSQL)."
+        ),
     )
     parser.add_argument(
         "--db-url",
@@ -52,13 +70,37 @@ def build_parser() -> argparse.ArgumentParser:
 
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    subparsers.add_parser("init-db", help="Initialize Turso / libSQL schema and seed the 8 Tier-1 sources.")
+    subparsers.add_parser(
+        "init-db",
+        help="Initialize Turso / libSQL schema and seed built-in and saved custom sources.",
+    )
 
-    scrape_parser = subparsers.add_parser("scrape", help="Run scholarship discovery, extraction, and deduplication.")
+    scrape_parser = subparsers.add_parser(
+        "scrape",
+        help="Run scholarship discovery, extraction, and deduplication.",
+    )
     scrape_parser.add_argument(
         "--sources",
         default="",
         help="Comma-separated adapter keys or provider slugs (e.g., ched,dost-sei,up). Empty runs all.",
+    )
+    scrape_parser.add_argument(
+        "--extractor",
+        choices=[mode.value for mode in ExtractorMode],
+        default=None,
+        help="Extraction strategy: 'dynamic' (Ghost Gemini multi-hop + fallback) or 'deterministic'.",
+    )
+    scrape_parser.add_argument(
+        "--max-pages",
+        type=int,
+        default=None,
+        help="Maximum pages fetched per source during dynamic multi-hop crawling.",
+    )
+    scrape_parser.add_argument(
+        "--max-depth",
+        type=int,
+        default=None,
+        help="Maximum hop depth per source during dynamic multi-hop crawling.",
     )
     scrape_parser.add_argument(
         "--force-browser",
@@ -85,6 +127,99 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Exit with code 1 if any selected source fails or encounters a challenge block.",
     )
+
+    scrape_url_parser = subparsers.add_parser(
+        "scrape-url",
+        help="Dynamically scrape any scholarship provider website URL using Ghost (Gemini).",
+    )
+    scrape_url_parser.add_argument("url", help="Target scholarship provider website URL (http/https).")
+    scrape_url_parser.add_argument(
+        "--provider-name",
+        default="",
+        help="Optional provider display name (inferred automatically from page/LLM if omitted).",
+    )
+    scrape_url_parser.add_argument(
+        "--provider-slug",
+        default="",
+        help="Optional provider slug (derived from hostname if omitted).",
+    )
+    scrape_url_parser.add_argument(
+        "--provider-type",
+        choices=[ptype.value for ptype in ProviderType],
+        default=ProviderType.FOUNDATION.value,
+        help="Provider type category (default: foundation).",
+    )
+    scrape_url_parser.add_argument(
+        "--extractor",
+        choices=[mode.value for mode in ExtractorMode],
+        default=ExtractorMode.DYNAMIC.value,
+        help="Extraction strategy (default: dynamic).",
+    )
+    scrape_url_parser.add_argument(
+        "--max-pages",
+        type=int,
+        default=None,
+        help="Maximum pages fetched during multi-hop crawling.",
+    )
+    scrape_url_parser.add_argument(
+        "--max-depth",
+        type=int,
+        default=None,
+        help="Maximum hop depth during multi-hop crawling.",
+    )
+    scrape_url_parser.add_argument(
+        "--force-browser",
+        action="store_true",
+        help="Force headless browser rendering for HTML pages.",
+    )
+    scrape_url_parser.add_argument(
+        "--no-skip-unchanged",
+        action="store_true",
+        help="Re-extract documents even if their SHA-256 content hash has not changed.",
+    )
+    scrape_url_parser.add_argument(
+        "--save",
+        action="store_true",
+        help="Also save this provider URL to custom_sources.json for repeat runs.",
+    )
+    scrape_url_parser.add_argument(
+        "--summary-file",
+        default="",
+        help="Optional Markdown file to append a run summary to (e.g., $GITHUB_STEP_SUMMARY).",
+    )
+    scrape_url_parser.add_argument(
+        "--fail-on-error",
+        action="store_true",
+        help="Exit with code 1 if scraping fails or encounters a challenge block.",
+    )
+
+    sources_parser = subparsers.add_parser(
+        "sources",
+        help="Manage saved custom scholarship provider URLs in custom_sources.json.",
+    )
+    sources_subparsers = sources_parser.add_subparsers(dest="sources_command", required=True)
+    sources_subparsers.add_parser("list", help="List saved custom sources.")
+
+    sources_add = sources_subparsers.add_parser("add", help="Add or update a saved custom provider URL.")
+    sources_add.add_argument("url", help="Target scholarship provider website URL (http/https).")
+    sources_add.add_argument("--slug", default="", help="Optional provider slug.")
+    sources_add.add_argument("--provider-name", default="", help="Optional provider display name.")
+    sources_add.add_argument(
+        "--provider-type",
+        choices=[ptype.value for ptype in ProviderType],
+        default=ProviderType.FOUNDATION.value,
+        help="Provider type category (default: foundation).",
+    )
+    sources_add.add_argument("--max-pages", type=int, default=None, help="Per-source page cap.")
+    sources_add.add_argument("--max-depth", type=int, default=None, help="Per-source hop depth cap.")
+    sources_add.add_argument(
+        "--requires-browser",
+        action="store_true",
+        help="Always render this source with headless browser.",
+    )
+
+    sources_remove = sources_subparsers.add_parser("remove", help="Remove a saved custom source by slug.")
+    sources_remove.add_argument("slug", help="Custom source provider slug or adapter key.")
 
     health_parser = subparsers.add_parser("health", help="Run health and layout landmark checks across sources.")
     health_parser.add_argument("--sources", default="", help="Comma-separated source keys.")
@@ -162,6 +297,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     config = ScraperConfig.from_env()
 
+    if args.command == "sources":
+        return _handle_sources_command(args, config)
+
     db_url = (args.db_url or "").strip() or config.turso_database_url
     auth_token = (args.auth_token or "").strip() or config.turso_auth_token
     database_label = describe_database_backend(db_url)
@@ -185,7 +323,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         repo.initialize_schema()
 
         if args.command == "init-db":
-            adapters = get_registered_adapters()
+            adapters = get_registered_adapters(custom_sources_path=config.custom_sources_path)
             fetcher = TieredFetcher(config=config)
             try:
                 runner = PipelineRunner(repository=repo, fetcher=fetcher)
@@ -199,6 +337,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                         "database_backend": database_label,
                         "database_url": db_url,
                         "browser_engine": config.resolve_effective_browser_engine().value,
+                        "extractor_mode": config.extractor_mode.value,
+                        "llm_model": config.llm_model,
                         "sources_seeded": len(adapters),
                     },
                     indent=2,
@@ -207,8 +347,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
 
         if args.command == "scrape":
-            adapters = _resolve_adapters(args.sources)
+            include_custom = not bool(args.seed_curated)
+            adapters = _resolve_adapters(
+                args.sources,
+                custom_sources_path=config.custom_sources_path,
+                include_custom=include_custom,
+            )
             skip_unchanged = not bool(args.no_skip_unchanged)
+            effective_extractor = (
+                ExtractorMode.DETERMINISTIC
+                if args.seed_curated
+                else ExtractorMode(args.extractor or config.extractor_mode.value)
+            )
 
             if args.seed_curated:
                 summaries = _run_curated_fixture_scrape(
@@ -218,51 +368,71 @@ def main(argv: Sequence[str] | None = None) -> int:
                     skip_unchanged=skip_unchanged,
                 )
             else:
-                fetcher = TieredFetcher(config=config, force_browser=bool(args.force_browser))
-                try:
-                    runner = PipelineRunner(repository=repo, fetcher=fetcher)
-                    summaries = runner.run_all(
-                        adapters=adapters,
-                        skip_unchanged=skip_unchanged,
-                    )
-                finally:
-                    fetcher.close()
+                summaries = _run_live_scrape(
+                    repo=repo,
+                    adapters=adapters,
+                    config=config,
+                    extractor_mode=effective_extractor,
+                    force_browser=bool(args.force_browser),
+                    skip_unchanged=skip_unchanged,
+                    max_pages=args.max_pages,
+                    max_depth=args.max_depth,
+                )
 
-            print(
-                json.dumps(
-                    [
-                        {
-                            "adapter_key": s.adapter_key,
-                            "status": s.status,
-                            "engine_used": s.engine_used,
-                            "documents_discovered": s.documents_discovered,
-                            "documents_extracted": s.documents_extracted,
-                            "scholarships_upserted": s.scholarships_upserted,
-                            "duplicates_skipped": s.duplicates_skipped,
-                            "error_message": s.error_message,
-                        }
-                        for s in summaries
-                    ],
-                    indent=2,
-                )
+            _print_summaries(summaries)
+            mode = "seed-curated" if args.seed_curated else f"live ({effective_extractor.value})"
+            _maybe_write_scrape_summary(
+                summary_file=args.summary_file,
+                summaries=summaries,
+                database_label=database_label,
+                mode=mode,
             )
-            summary_file = (args.summary_file or "").strip()
-            if summary_file:
-                mode = "seed-curated" if args.seed_curated else "live"
-                append_markdown_summary(
-                    Path(summary_file),
-                    format_scrape_summary_markdown(
-                        summaries=summaries,
-                        database_label=database_label,
-                        mode=mode,
-                    ),
-                )
+            if args.fail_on_error and any(s.status != "completed" for s in summaries):
+                return 1
+            return 0
+
+        if args.command == "scrape-url":
+            validated_url = validate_public_http_url(args.url)
+            adapter = DynamicSiteAdapter.from_url(
+                validated_url,
+                provider_name=args.provider_name,
+                provider_slug=args.provider_slug,
+                provider_type=ProviderType(args.provider_type),
+                max_pages=args.max_pages,
+                max_depth=args.max_depth,
+                requires_browser=bool(args.force_browser),
+            )
+            if args.save:
+                upsert_custom_source(config.custom_sources_path, adapter.spec)
+
+            effective_extractor = ExtractorMode(args.extractor or ExtractorMode.DYNAMIC.value)
+            summaries = _run_live_scrape(
+                repo=repo,
+                adapters=[adapter],
+                config=config,
+                extractor_mode=effective_extractor,
+                force_browser=bool(args.force_browser),
+                skip_unchanged=not bool(args.no_skip_unchanged),
+                max_pages=args.max_pages,
+                max_depth=args.max_depth,
+            )
+
+            _print_summaries(summaries)
+            _maybe_write_scrape_summary(
+                summary_file=args.summary_file,
+                summaries=summaries,
+                database_label=database_label,
+                mode=f"scrape-url ({effective_extractor.value})",
+            )
             if args.fail_on_error and any(s.status != "completed" for s in summaries):
                 return 1
             return 0
 
         if args.command == "health":
-            adapters = _resolve_adapters(args.sources)
+            adapters = _resolve_adapters(
+                args.sources,
+                custom_sources_path=config.custom_sources_path,
+            )
             fetcher = TieredFetcher(config=config)
             try:
                 runner = PipelineRunner(repository=repo, fetcher=fetcher)
@@ -337,19 +507,164 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
 
         return 0
-    except UnknownSourceError as exc:
+    except (UnknownSourceError, UnsafeUrlError, ValueError) as exc:
         print(json.dumps({"error": str(exc)}), file=sys.stderr)
         return 2
     finally:
         db_client.close()
 
 
-def _resolve_adapters(raw_sources: str) -> list[ScholarshipSourceAdapter]:
-    selected_keys = [k.strip() for k in raw_sources.split(",") if k.strip()] if raw_sources else []
-    if not selected_keys:
-        return get_registered_adapters()
+def _handle_sources_command(args: argparse.Namespace, config: ScraperConfig) -> int:
+    sources_path = config.custom_sources_path
+    try:
+        if args.sources_command == "list":
+            specs = load_custom_sources(sources_path)
+            print(
+                json.dumps(
+                    [spec.model_dump(mode="json", exclude_none=True) for spec in specs],
+                    indent=2,
+                )
+            )
+            return 0
 
-    all_adapters = get_registered_adapters()
+        if args.sources_command == "add":
+            validated_url = validate_public_http_url(args.url)
+            spec = CustomSourceSpec(
+                url=validated_url,
+                slug=args.slug,
+                provider_name=args.provider_name,
+                provider_type=ProviderType(args.provider_type),
+                max_pages=args.max_pages,
+                max_depth=args.max_depth,
+                requires_browser=bool(args.requires_browser),
+            )
+            saved = upsert_custom_source(sources_path, spec)
+            print(json.dumps(saved.model_dump(mode="json", exclude_none=True), indent=2))
+            return 0
+
+        if args.sources_command == "remove":
+            removed = remove_custom_source(sources_path, args.slug)
+            if not removed:
+                print(
+                    json.dumps({"error": f"Custom source '{args.slug}' not found in {sources_path}"}),
+                    file=sys.stderr,
+                )
+                return 1
+            print(json.dumps({"removed": args.slug, "path": str(sources_path)}, indent=2))
+            return 0
+
+        return 0
+    except (UnsafeUrlError, ValueError) as exc:
+        print(json.dumps({"error": str(exc)}), file=sys.stderr)
+        return 2
+
+
+def _run_live_scrape(
+    *,
+    repo: ScholarshipRepository,
+    adapters: Sequence[ScholarshipSourceAdapter],
+    config: ScraperConfig,
+    extractor_mode: ExtractorMode,
+    force_browser: bool,
+    skip_unchanged: bool,
+    max_pages: int | None = None,
+    max_depth: int | None = None,
+) -> list[SourceRunSummary]:
+    fetcher = TieredFetcher(config=config, force_browser=force_browser)
+    llm_client: GhostGeminiClient | None = None
+    dynamic_crawler: DynamicCrawler | None = None
+
+    if extractor_mode == ExtractorMode.DYNAMIC:
+        llm_client = GhostGeminiClient(
+            model=config.llm_model,
+            ghost_base_url=config.ghost_base_url,
+            timeout_seconds=config.llm_timeout_seconds,
+            delay_seconds=config.llm_delay_seconds,
+        )
+        extractor = PageExtractor(
+            llm_client=llm_client,
+            max_page_chars=config.llm_max_chars,
+        )
+        dynamic_crawler = DynamicCrawler(
+            repository=repo,
+            fetcher=fetcher,
+            extractor=extractor,
+            default_max_pages=config.max_pages_per_source,
+            default_max_depth=config.max_crawl_depth,
+        )
+
+    try:
+        runner = PipelineRunner(
+            repository=repo,
+            fetcher=fetcher,
+            dynamic_crawler=dynamic_crawler,
+        )
+        return runner.run_all(
+            adapters=adapters,
+            skip_unchanged=skip_unchanged,
+            max_pages=max_pages,
+            max_depth=max_depth,
+        )
+    finally:
+        if llm_client is not None:
+            llm_client.close()
+        fetcher.close()
+
+
+def _print_summaries(summaries: Sequence[SourceRunSummary]) -> None:
+    print(
+        json.dumps(
+            [
+                {
+                    "adapter_key": s.adapter_key,
+                    "status": s.status,
+                    "engine_used": s.engine_used,
+                    "documents_discovered": s.documents_discovered,
+                    "documents_extracted": s.documents_extracted,
+                    "scholarships_upserted": s.scholarships_upserted,
+                    "duplicates_skipped": s.duplicates_skipped,
+                    "error_message": s.error_message,
+                }
+                for s in summaries
+            ],
+            indent=2,
+        )
+    )
+
+
+def _maybe_write_scrape_summary(
+    *,
+    summary_file: str,
+    summaries: Sequence[SourceRunSummary],
+    database_label: str,
+    mode: str,
+) -> None:
+    cleaned_path = (summary_file or "").strip()
+    if cleaned_path:
+        append_markdown_summary(
+            Path(cleaned_path),
+            format_scrape_summary_markdown(
+                summaries=summaries,
+                database_label=database_label,
+                mode=mode,
+            ),
+        )
+
+
+def _resolve_adapters(
+    raw_sources: str,
+    *,
+    custom_sources_path: Path | None = None,
+    include_custom: bool = True,
+) -> list[ScholarshipSourceAdapter]:
+    selected_keys = [k.strip() for k in raw_sources.split(",") if k.strip()] if raw_sources else []
+    all_adapters = get_registered_adapters(
+        custom_sources_path=custom_sources_path,
+        include_custom=include_custom,
+    )
+    if not selected_keys:
+        return all_adapters
+
     known_tokens = {
         token
         for adapter in all_adapters
@@ -361,7 +676,11 @@ def _resolve_adapters(raw_sources: str) -> list[ScholarshipSourceAdapter]:
         raise UnknownSourceError(
             f"Unknown source(s): {', '.join(unknown)}. Valid provider slugs: {valid_slugs}."
         )
-    return get_registered_adapters(selected_keys)
+    return get_registered_adapters(
+        selected_keys,
+        custom_sources_path=custom_sources_path,
+        include_custom=include_custom,
+    )
 
 
 def _run_curated_fixture_scrape(

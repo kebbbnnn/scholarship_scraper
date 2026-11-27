@@ -70,6 +70,22 @@ class ScholarshipRepository:
         )
         return provider_id
 
+    def update_provider_metadata(
+        self,
+        provider_id: str,
+        name: str,
+        provider_type: str,
+    ) -> None:
+        now = utc_now_iso()
+        self._client.execute(
+            """
+            UPDATE providers
+            SET name = ?, provider_type = ?, updated_at = ?
+            WHERE id = ?;
+            """,
+            (name, provider_type, now, provider_id),
+        )
+
     def ensure_source(
         self,
         provider_id: str,

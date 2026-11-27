@@ -94,6 +94,7 @@ Configure these under **Settings → Secrets and variables → Actions**.
 | `SCRAPER_PROXY_SERVER` | No | Yes (`vars.SCRAPER_PROXY_SERVER`) | Optional proxy endpoint (`socks5://host:port` or `http://host:port`) forwarded to the browser engine. |
 | `SCRAPER_PROXY_USERNAME` | No | No (Secret only) | Optional proxy authentication username. |
 | `SCRAPER_PROXY_PASSWORD` | No | No (Secret only) | Optional proxy authentication password. |
+| `GHOST_BASE_URL` | No | Yes (`vars.GHOST_BASE_URL`) | Optional external `ghost-server` HTTP proxy URL (leave unset to run embedded in-process `Ghost(model="gemini")`). |
 
 ### Variables (`vars.*`)
 
@@ -103,6 +104,10 @@ Configure these under **Settings → Secrets and variables → Actions**.
 | `SCRAPER_HTTP_TIMEOUT_SECONDS` | `25` | Timeout in seconds for HTTP requests and browser `page.goto()` navigation. |
 | `SCRAPER_RATE_LIMIT_DELAY_SECONDS` | `1.0` | Delay in seconds between requests. |
 | `SCRAPER_BROWSER_SEED` | *(random per run)* | Optional integer seed for deterministic `invisible-playwright` browser fingerprints. |
+| `SCRAPER_LLM_MODEL` | `gemini` | Ghost model identifier used during dynamic LLM extraction. |
+| `SCRAPER_LLM_DELAY_SECONDS` | `2.0` | Minimum pacing delay in seconds between Ghost LLM calls. |
+| `SCRAPER_LLM_TIMEOUT_SECONDS` | `90` | HTTP timeout in seconds when `GHOST_BASE_URL` is configured. |
+| `SCRAPER_LLM_MAX_CHARS` | `24000` | Maximum condensed page text length sent per Gemini extraction prompt. |
 
 ---
 
@@ -113,7 +118,11 @@ Configure these under **Settings → Secrets and variables → Actions**.
 | Input | Type | Default | Options / Format | Behavior |
 | --- | --- | --- | --- | --- |
 | `mode` | choice | `live` | `live`, `seed-curated`, `health` | `live` scrapes live scholarship URLs; `seed-curated` runs offline fixture snapshots (skips browser install); `health` checks URL reachability & layout landmarks without modifying scholarships. |
-| `sources` | string | `""` (all 8) | Comma-separated slugs or adapter keys | Limits execution to specific connectors. Unknown values fail immediately with exit code `2` and print valid slugs. |
+| `extractor` | choice | `dynamic` | `dynamic`, `deterministic` | `dynamic` runs Ghost (Gemini) multi-hop extraction with automatic deterministic fallback; `deterministic` disables LLM calls and uses HTML/PDF heuristics only. |
+| `target_url` | string | `""` | Any public `http(s)://` URL | Optional single scholarship website URL to run via `scrape-url` in `live` mode (overrides `sources`). |
+| `sources` | string | `""` (all) | Comma-separated slugs or adapter keys | Limits execution to specific built-in or saved `custom_sources.json` connectors. Unknown values fail immediately with exit code `2` and print valid slugs. |
+| `max_pages` | string | `"8"` | Integer $\ge 1$ | Maximum pages fetched per source during dynamic multi-hop crawling. |
+| `max_depth` | string | `"2"` | Integer $\ge 0$ | Maximum hop depth per source during dynamic multi-hop crawling. |
 | `force_browser` | boolean | `false` | `true` / `false` | Forces headless browser rendering for HTML pages instead of trying `httpx` first (`live` mode only). |
 | `no_skip_unchanged` | boolean | `false` | `true` / `false` | Re-extracts documents even if their SHA-256 `content_hash` already exists in `source_documents`. |
 | `browser_engine` | choice | `auto` | `auto`, `invisible`, `playwright` | `auto` selects `invisible-playwright` on `ubuntu-latest` (`x86_64`). Switch to `playwright` to use standard Playwright Firefox as a fallback. |
