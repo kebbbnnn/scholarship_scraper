@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import io
+import logging
+import time
+from collections.abc import Callable
 
 import httpx
 from pypdf import PdfReader
@@ -14,6 +17,21 @@ from scholarship_scraper.fetcher.browser import (
     extract_clean_text_from_html,
 )
 from scholarship_scraper.models import DocumentType, FetchedContent, FetchStatus
+
+LOGGER = logging.getLogger(__name__)
+
+DEFAULT_HTTP_MAX_RETRIES = 2
+DEFAULT_HTTP_RETRY_BACKOFF_SECONDS = 0.5
+DEFAULT_HTTP_KEEPALIVE_EXPIRY_SECONDS = 3.0
+
+_RETRYABLE_TRANSPORT_ERRORS = (
+    httpx.RemoteProtocolError,
+    httpx.ConnectError,
+    httpx.ConnectTimeout,
+    httpx.PoolTimeout,
+    httpx.WriteError,
+    httpx.ReadError,
+)
 
 
 def extract_text_from_pdf_bytes(pdf_bytes: bytes) -> str:
@@ -33,6 +51,9 @@ class HttpFetcher:
         self,
         config: ScraperConfig,
         client: httpx.Client | None = None,
+        max_retries: int = DEFAULT_HTTP_MAX_RETRIES,
+        retry_backoff_seconds: float = DEFAULT_HTTP_RETRY_BACKOFF_SECONDS,
+        sleep_fn: Callable[[float], None] = time.sleep,
     ) -> None:
         self._config = config
         self._owns_client = client is None
@@ -45,7 +66,15 @@ class HttpFetcher:
             headers=default_headers,
             timeout=config.http_timeout_seconds,
             follow_redirects=True,
+            limits=httpx.Limits(
+                max_connections=20,
+                max_keepalive_connections=5,
+                keepalive_expiry=DEFAULT_HTTP_KEEPALIVE_EXPIRY_SECONDS,
+            ),
         )
+        self._max_retries = max(0, int(max_retries))
+        self._retry_backoff_seconds = max(0.0, float(retry_backoff_seconds))
+        self._sleep = sleep_fn
 
     def fetch(
         self,
@@ -61,7 +90,7 @@ class HttpFetcher:
             request_headers["If-Modified-Since"] = last_modified
 
         try:
-            response = self._client.get(url, headers=request_headers)
+            response = self._get_with_retries(url, headers=request_headers)
         except Exception as exc:
             return FetchedContent(
                 url=url,
@@ -167,6 +196,32 @@ class HttpFetcher:
             last_modified=response.headers.get("Last-Modified"),
             engine_used="httpx",
         )
+
+    def _get_with_retries(
+        self,
+        url: str,
+        headers: dict[str, str],
+    ) -> httpx.Response:
+        total_attempts = self._max_retries + 1
+        for attempt in range(total_attempts):
+            try:
+                return self._client.get(url, headers=headers)
+            except _RETRYABLE_TRANSPORT_ERRORS as exc:
+                if attempt >= self._max_retries:
+                    raise
+                delay = self._retry_backoff_seconds * (2**attempt)
+                LOGGER.warning(
+                    "HTTP GET transport error for %s (attempt %d/%d): %s; retrying in %.2fs",
+                    url,
+                    attempt + 1,
+                    total_attempts,
+                    exc,
+                    delay,
+                )
+                if delay > 0:
+                    self._sleep(delay)
+
+        raise RuntimeError(f"HTTP GET request exhausted retries for {url}.")
 
     def close(self) -> None:
         if self._owns_client:

@@ -3,13 +3,32 @@
 from __future__ import annotations
 
 import base64
+import logging
 import sqlite3
-from collections.abc import Sequence
+import time
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
 import httpx
+
+LOGGER = logging.getLogger(__name__)
+
+DEFAULT_TURSO_TIMEOUT_SECONDS = 20.0
+DEFAULT_TURSO_MAX_RETRIES = 3
+DEFAULT_TURSO_RETRY_BACKOFF_SECONDS = 0.25
+DEFAULT_TURSO_KEEPALIVE_EXPIRY_SECONDS = 3.0
+
+_RETRYABLE_HTTP_STATUS_CODES = frozenset({502, 503, 504})
+_RETRYABLE_TRANSPORT_ERRORS = (
+    httpx.RemoteProtocolError,
+    httpx.ConnectError,
+    httpx.ConnectTimeout,
+    httpx.PoolTimeout,
+    httpx.WriteError,
+    httpx.ReadError,
+)
 
 
 @dataclass(frozen=True)
@@ -77,15 +96,29 @@ class TursoHttpDatabaseClient:
         database_url: str,
         auth_token: str | None = None,
         http_client: httpx.Client | None = None,
-        timeout_seconds: float = 20.0,
+        timeout_seconds: float = DEFAULT_TURSO_TIMEOUT_SECONDS,
+        max_retries: int = DEFAULT_TURSO_MAX_RETRIES,
+        retry_backoff_seconds: float = DEFAULT_TURSO_RETRY_BACKOFF_SECONDS,
+        sleep_fn: Callable[[float], None] = time.sleep,
     ) -> None:
         self._pipeline_url = _normalize_turso_pipeline_url(database_url)
         headers: dict[str, str] = {"Content-Type": "application/json"}
         if auth_token:
             headers["Authorization"] = f"Bearer {auth_token}"
         self._owns_client = http_client is None
-        self._client = http_client or httpx.Client(headers=headers, timeout=timeout_seconds)
+        self._client = http_client or httpx.Client(
+            headers=headers,
+            timeout=timeout_seconds,
+            limits=httpx.Limits(
+                max_connections=10,
+                max_keepalive_connections=1,
+                keepalive_expiry=DEFAULT_TURSO_KEEPALIVE_EXPIRY_SECONDS,
+            ),
+        )
         self._headers = headers
+        self._max_retries = max(0, int(max_retries))
+        self._retry_backoff_seconds = max(0.0, float(retry_backoff_seconds))
+        self._sleep = sleep_fn
 
     def execute(self, sql: str, params: Sequence[Any] = ()) -> QueryResult:
         results = self.execute_batch([(sql, params)])
@@ -116,11 +149,7 @@ class TursoHttpDatabaseClient:
         ]
         requests_payload.append({"type": "close"})
 
-        response = self._client.post(
-            self._pipeline_url,
-            headers=self._headers,
-            json={"requests": requests_payload},
-        )
+        response = self._post_pipeline_with_retries({"requests": requests_payload})
         if response.status_code in {401, 403}:
             raise RuntimeError(
                 f"Turso authentication failed (HTTP {response.status_code}). "
@@ -155,6 +184,49 @@ class TursoHttpDatabaseClient:
                 )
             )
         return query_results
+
+    def _post_pipeline_with_retries(self, payload: dict[str, Any]) -> httpx.Response:
+        total_attempts = self._max_retries + 1
+        for attempt in range(total_attempts):
+            try:
+                response = self._client.post(
+                    self._pipeline_url,
+                    headers=self._headers,
+                    json=payload,
+                )
+            except _RETRYABLE_TRANSPORT_ERRORS as exc:
+                if attempt >= self._max_retries:
+                    raise RuntimeError(
+                        f"Turso HTTP request failed after {total_attempts} attempts: {exc}"
+                    ) from exc
+                delay = self._retry_backoff_seconds * (2**attempt)
+                LOGGER.warning(
+                    "Turso HTTP transport error (attempt %d/%d): %s; retrying in %.2fs",
+                    attempt + 1,
+                    total_attempts,
+                    exc,
+                    delay,
+                )
+                if delay > 0:
+                    self._sleep(delay)
+                continue
+
+            if response.status_code in _RETRYABLE_HTTP_STATUS_CODES and attempt < self._max_retries:
+                delay = self._retry_backoff_seconds * (2**attempt)
+                LOGGER.warning(
+                    "Turso HTTP %d (attempt %d/%d); retrying in %.2fs",
+                    response.status_code,
+                    attempt + 1,
+                    total_attempts,
+                    delay,
+                )
+                if delay > 0:
+                    self._sleep(delay)
+                continue
+
+            return response
+
+        raise RuntimeError("Turso HTTP pipeline request exhausted retries.")
 
     def close(self) -> None:
         if self._owns_client:

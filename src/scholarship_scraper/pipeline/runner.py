@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -14,6 +15,8 @@ from scholarship_scraper.pipeline.normalizer import normalize_extracted_scholars
 
 if TYPE_CHECKING:
     from scholarship_scraper.pipeline.crawler import DynamicCrawler
+
+LOGGER = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -123,6 +126,11 @@ class PipelineRunner:
                     max_pages=max_pages,
                     max_depth=max_depth,
                 )
+                last_engine = outcome.engine_used
+                docs_discovered = outcome.documents_discovered
+                docs_extracted = outcome.documents_extracted
+                scholarships_upserted = outcome.scholarships_upserted
+                duplicates_skipped = outcome.duplicates_skipped
                 self._repo.finish_scraper_run(
                     run_id=run_id,
                     source_id=source_id,
@@ -236,17 +244,23 @@ class PipelineRunner:
             )
         except Exception as exc:
             error_msg = str(exc)
-            self._repo.finish_scraper_run(
-                run_id=run_id,
-                source_id=source_id,
-                status="failed",
-                engine_used=last_engine,
-                documents_discovered=docs_discovered,
-                documents_extracted=docs_extracted,
-                scholarships_upserted=scholarships_upserted,
-                duplicates_skipped=duplicates_skipped,
-                error_message=error_msg,
-            )
+            try:
+                self._repo.finish_scraper_run(
+                    run_id=run_id,
+                    source_id=source_id,
+                    status="failed",
+                    engine_used=last_engine,
+                    documents_discovered=docs_discovered,
+                    documents_extracted=docs_extracted,
+                    scholarships_upserted=scholarships_upserted,
+                    duplicates_skipped=duplicates_skipped,
+                    error_message=error_msg,
+                )
+            except Exception:
+                LOGGER.exception(
+                    "Failed to persist failed scraper run status for %s",
+                    adapter.source_key,
+                )
             return SourceRunSummary(
                 adapter_key=adapter.source_key,
                 status="failed",
