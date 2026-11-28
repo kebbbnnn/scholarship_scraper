@@ -163,7 +163,7 @@ FIXTURE_HTML_BY_URL: dict[str, str] = {
     </body>
     </html>
     """,
-    "https://upd.edu.ph/students/scholarships-and-grants/": """
+    "https://slasonline.up.edu.ph/": """
     <!DOCTYPE html>
     <html lang="en">
     <head><title>University of the Philippines Office of Scholarships and Grants</title></head>

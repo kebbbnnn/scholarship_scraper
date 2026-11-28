@@ -140,7 +140,7 @@ You can pass either the short **Provider Slug** or the full **Adapter Key** in t
 | `tesda` | `tesda_scholarships` | TESDA | Government | `https://www.tesda.gov.ph/About/TESDA/1280` |
 | `da-ati` | `da_ati_scholarships` | DA - Agricultural Training Institute (DA-ATI) | Government | `https://ati2.da.gov.ph/ati-main/content/scholarships_updated` |
 | `qc-scholarship` | `qc_scholarship` | Quezon City Government (QCYDO) | Government | `https://quezoncity.gov.ph/program/qc-scholarship-program/` |
-| `up` | `up_scholarships` | University of the Philippines (UP) | University | `https://upd.edu.ph/students/scholarships-and-grants/` |
+| `up` | `up_scholarships` | University of the Philippines (UP) | University | `https://slasonline.up.edu.ph/` |
 | `ateneo` | `ateneo_scholarships` | Ateneo de Manila University | University | `https://www.ateneo.edu/college/scholarships` |
 | `dlsu` | `dlsu_scholarships` | De La Salle University (DLSU) | University | `https://www.dlsu.edu.ph/admissions/scholarships/` |
 | `ust` | `ust_scholarships` | University of Santo Tomas (UST) | University | `https://www.ust.edu.ph/administrative-offices/office-for-student-affairs/` |

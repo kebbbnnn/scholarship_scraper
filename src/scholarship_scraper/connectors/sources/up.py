@@ -17,7 +17,7 @@ class UpConnector(HtmlScholarshipConnector):
         "National university offering Lingap Iskolar, SLAS financial assistance, "
         "and donor-funded academic scholarships across UP campuses."
     )
-    base_url = "https://upd.edu.ph/students/scholarships-and-grants/"
+    base_url = "https://slasonline.up.edu.ph/"
     source_type = SourceType.HTML
     requires_browser = False
     health_landmarks = (
