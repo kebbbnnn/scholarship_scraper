@@ -87,6 +87,9 @@ PHILIPPINE_REGIONS = {
     "region xii": "REGION_XII",
     "region 12": "REGION_XII",
     "soccsksargen": "SOCCSKSARGEN",
+    "general santos city": "SOCCSKSARGEN",
+    "general santos": "SOCCSKSARGEN",
+    "gensan": "SOCCSKSARGEN",
     "caraga": "CARAGA",
     "region xiii": "CARAGA",
     "barmm": "BARMM",
@@ -118,6 +121,47 @@ COURSE_KEYWORDS = {
 }
 
 
+def parse_philippine_date_range(text: str) -> tuple[date | None, date | None]:
+    """Parse single-month Philippine date ranges like 'April 21–22, 2026' or '21-22 April 2026'."""
+    if not text:
+        return None, None
+    cleaned = text.strip()
+
+    mdy_range = re.search(
+        r"\b([A-Za-z]{3,9})\.?\s+(\d{1,2})\s*(?:[-–—]|to)\s*(\d{1,2}),?\s+(20\d{2})\b",
+        cleaned,
+        re.IGNORECASE,
+    )
+    if mdy_range:
+        month_num = MONTH_MAP.get(mdy_range.group(1).lower())
+        if month_num:
+            year = int(mdy_range.group(4))
+            try:
+                start_dt = date(year, month_num, int(mdy_range.group(2)))
+                end_dt = date(year, month_num, int(mdy_range.group(3)))
+                return (start_dt, end_dt) if start_dt <= end_dt else (end_dt, start_dt)
+            except ValueError:
+                pass
+
+    dmy_range = re.search(
+        r"\b(\d{1,2})\s*(?:[-–—]|to)\s*(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(20\d{2})\b",
+        cleaned,
+        re.IGNORECASE,
+    )
+    if dmy_range:
+        month_num = MONTH_MAP.get(dmy_range.group(3).lower())
+        if month_num:
+            year = int(dmy_range.group(4))
+            try:
+                start_dt = date(year, month_num, int(dmy_range.group(1)))
+                end_dt = date(year, month_num, int(dmy_range.group(2)))
+                return (start_dt, end_dt) if start_dt <= end_dt else (end_dt, start_dt)
+            except ValueError:
+                pass
+
+    return None, None
+
+
 def parse_philippine_date(text: str) -> date | None:
     """Parse common date formats found on Philippine scholarship announcements."""
     if not text:
@@ -134,6 +178,10 @@ def parse_philippine_date(text: str) -> date | None:
             )
         except ValueError:
             pass
+
+    _range_start, range_end = parse_philippine_date_range(cleaned)
+    if range_end is not None:
+        return range_end
 
     mdy_match = re.search(
         r"\b([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(20\d{2})\b",
@@ -443,7 +491,7 @@ def extract_structured_requirements(raw_requirements: list[str]) -> list[Extract
         elif "good moral" in lower:
             doc_type = "good_moral"
             name = "Certificate of Good Moral Character"
-        elif "id" in lower or "picture" in lower or "photo" in lower:
+        elif re.search(r"\bid\b", lower) or "picture" in lower or "photo" in lower:
             doc_type = "identification"
             name = "ID Photos / Valid Identification"
         else:

@@ -13,9 +13,11 @@ from scholarship_scraper.pipeline.normalizer import (
     extract_academic_cycle_name,
     infer_courses,
     infer_education_levels,
+    infer_regions,
     normalize_extracted_scholarship,
     parse_gwa_requirement,
     parse_philippine_date,
+    parse_philippine_date_range,
     parse_php_amount,
 )
 
@@ -24,7 +26,10 @@ def test_parse_philippine_dates() -> None:
     assert parse_philippine_date("Application Deadline: April 30, 2027") == date(2027, 4, 30)
     assert parse_philippine_date("Submission until 15 March 2027") == date(2027, 3, 15)
     assert parse_philippine_date("2027-06-15") == date(2027, 6, 15)
+    assert parse_philippine_date("Walk-in applications on April 21–22, 2026") == date(2026, 4, 22)
+    assert parse_philippine_date_range("April 21–22, 2026") == (date(2026, 4, 21), date(2026, 4, 22))
     assert parse_philippine_date("Rolling admissions") is None
+    assert infer_regions("Must be a resident of General Santos City (GenSan).") == ["SOCCSKSARGEN"]
 
 
 def test_parse_php_amount_and_gwa() -> None:

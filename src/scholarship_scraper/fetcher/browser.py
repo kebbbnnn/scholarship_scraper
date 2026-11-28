@@ -8,6 +8,11 @@ from typing import Any
 from bs4 import BeautifulSoup
 
 from scholarship_scraper.config import BrowserEngineMode, ScraperConfig
+from scholarship_scraper.fetcher.facebook import (
+    capture_facebook_public_page,
+    is_facebook_url,
+    render_facebook_posts_document,
+)
 from scholarship_scraper.models import DocumentType, FetchedContent, FetchStatus
 
 CHALLENGE_MARKERS = (
@@ -73,10 +78,14 @@ class BrowserFetcher:
         self._ensure_browser_started()
         page = self._browser.new_page()
         try:
+            timeout_ms = int(self._config.http_timeout_seconds * 1000)
+            if is_facebook_url(url):
+                return self._fetch_facebook_page(page=page, url=url, timeout_ms=timeout_ms)
+
             response = page.goto(
                 url,
                 wait_until="domcontentloaded",
-                timeout=int(self._config.http_timeout_seconds * 1000),
+                timeout=timeout_ms,
             )
             if wait_selector:
                 page.wait_for_selector(wait_selector, timeout=5000)
@@ -127,6 +136,45 @@ class BrowserFetcher:
                 page.close()
             except Exception:
                 pass
+
+    def _fetch_facebook_page(self, *, page: Any, url: str, timeout_ms: int) -> FetchedContent:
+        capture = capture_facebook_public_page(
+            page=page,
+            url=url,
+            timeout_ms=timeout_ms,
+            timezone_name=self._config.timezone,
+        )
+        if capture.blocked_reason:
+            return FetchedContent(
+                url=url,
+                canonical_url=capture.canonical_url,
+                status=FetchStatus.BLOCKED_CHALLENGE,
+                status_code=capture.status_code,
+                document_type=DocumentType.HTML,
+                raw_html="",
+                text_content="",
+                content_hash="",
+                engine_used=self._active_engine_name,
+                error_message=capture.blocked_reason,
+            )
+
+        raw_html, text_content = render_facebook_posts_document(
+            page_title=capture.page_title,
+            page_description=capture.page_description,
+            source_url=capture.canonical_url,
+            posts=capture.posts,
+        )
+        return FetchedContent(
+            url=url,
+            canonical_url=capture.canonical_url,
+            status=FetchStatus.OK,
+            status_code=capture.status_code,
+            document_type=DocumentType.HTML,
+            raw_html=raw_html,
+            text_content=text_content,
+            content_hash=compute_sha256(text_content or raw_html),
+            engine_used=self._active_engine_name,
+        )
 
     def _ensure_browser_started(self) -> None:
         if self._browser is not None:

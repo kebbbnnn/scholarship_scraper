@@ -99,7 +99,7 @@ def test_cli_curated_pipeline_writes_markdown_summary_and_export(
         == 0
     )
     first_scrape = json.loads(capsys.readouterr().out)
-    assert len(first_scrape) == 18
+    assert len(first_scrape) == 19
     assert all(entry["status"] == "completed" for entry in first_scrape)
 
     # Re-running with --no-skip-unchanged must re-extract curated fixtures
@@ -123,12 +123,12 @@ def test_cli_curated_pipeline_writes_markdown_summary_and_export(
 
     assert main(["--db-url", db_url, "stats", "--summary-file", str(summary_file)]) == 0
     stats_payload = json.loads(capsys.readouterr().out)
-    assert stats_payload["scholarship_cycles"] == 21
+    assert stats_payload["scholarship_cycles"] == 22
 
     assert main(["--db-url", db_url, "export", "--output", str(export_file)]) == 0
     capsys.readouterr()
     exported_items = json.loads(export_file.read_text(encoding="utf-8"))
-    assert len(exported_items) == 21
+    assert len(exported_items) == 22
 
     summary_text = summary_file.read_text(encoding="utf-8")
     assert "### Scholarship Scrape Summary" in summary_text

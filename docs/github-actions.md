@@ -140,6 +140,7 @@ You can pass either the short **Provider Slug** or the full **Adapter Key** in t
 | `tesda` | `tesda_scholarships` | TESDA | Government | `https://www.tesda.gov.ph/About/TESDA/1280` |
 | `da-ati` | `da_ati_scholarships` | DA - Agricultural Training Institute (DA-ATI) | Government | `https://ati2.da.gov.ph/ati-main/content/scholarships_updated` |
 | `qc-scholarship` | `qc_scholarship` | Quezon City Government (QCYDO) | Government | `https://quezoncity.gov.ph/program/qc-scholarship-program/` |
+| `gensan-edukar` | `gensan_edukar` | City Mayor's Office - AKLAT / EduKAR GenSan | Government | `https://www.facebook.com/people/CMO-AklatEdukar-Gensan/61557039060431/` |
 | `up` | `up_scholarships` | University of the Philippines (UP) | University | `https://slasonline.up.edu.ph/` |
 | `ateneo` | `ateneo_scholarships` | Ateneo de Manila University | University | `https://www.ateneo.edu/college/scholarships` |
 | `dlsu` | `dlsu_scholarships` | De La Salle University (DLSU) | University | `https://www.dlsu.edu.ph/admissions/scholarships/` |
@@ -156,7 +157,7 @@ You can pass either the short **Provider Slug** or the full **Adapter Key** in t
 ### Common CLI Recipes (`gh`)
 
 ```bash
-# 1. Run all 18 built-in (plus custom) sources live
+# 1. Run all 19 built-in (plus custom) sources live
 gh workflow run scrape.yml
 
 # 2. Scrape specific sources with forced browser rendering

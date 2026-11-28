@@ -13,7 +13,10 @@ from scholarship_scraper.db.repository import ScholarshipRepository
 from scholarship_scraper.db.turso_client import SqliteDatabaseClient
 from scholarship_scraper.fetcher.http import HttpFetcher
 from scholarship_scraper.fetcher.tiered import TieredFetcher
-from scholarship_scraper.pipeline.fixtures_catalog import build_fixture_transport
+from scholarship_scraper.pipeline.fixtures_catalog import (
+    build_fixture_browser_fetcher,
+    build_fixture_transport,
+)
 from scholarship_scraper.pipeline.runner import PipelineRunner
 from scholarship_scraper.web.server import create_web_server
 from scholarship_scraper.web.service import (
@@ -29,7 +32,11 @@ def _create_seeded_repository() -> tuple[SqliteDatabaseClient, ScholarshipReposi
 
     config = ScraperConfig()
     http_client = httpx.Client(transport=build_fixture_transport())
-    fetcher = TieredFetcher(config=config, http_fetcher=HttpFetcher(config, client=http_client))
+    fetcher = TieredFetcher(
+        config=config,
+        http_fetcher=HttpFetcher(config, client=http_client),
+        browser_fetcher=build_fixture_browser_fetcher(),  # type: ignore[arg-type]
+    )
     try:
         runner = PipelineRunner(repository=repo, fetcher=fetcher)
         runner.run_all(get_registered_adapters(include_custom=False))
@@ -96,9 +103,9 @@ def test_web_api_scholarships_filtering_and_detail() -> None:
             all_res = client.get("/api/scholarships")
             assert all_res.status_code == 200
             payload = all_res.json()
-            assert payload["total"] == 21
-            assert payload["filtered_count"] == 21
-            assert len(payload["items"]) == 21
+            assert payload["total"] == 22
+            assert payload["filtered_count"] == 22
+            assert len(payload["items"]) == 22
 
             # Hyphenated queries like DOST-SEI must never break search
             dost_res = client.get(f"/api/scholarships?q={quote('DOST-SEI')}")
@@ -153,15 +160,15 @@ def test_web_api_stats_sources_and_eligibility_match() -> None:
             stats_res = client.get("/api/stats")
             assert stats_res.status_code == 200
             stats_data = stats_res.json()
-            assert stats_data["stats"]["providers"] == 18
-            assert stats_data["summary"]["total_cycles"] == 21
-            assert stats_data["summary"]["open_cycles"] == 21
+            assert stats_data["stats"]["providers"] == 19
+            assert stats_data["summary"]["total_cycles"] == 22
+            assert stats_data["summary"]["open_cycles"] == 22
             assert stats_data["summary"]["next_deadline"] is not None
 
             sources_res = client.get("/api/sources")
             assert sources_res.status_code == 200
             sources_data = sources_res.json()
-            assert sources_data["total"] == 18
+            assert sources_data["total"] == 19
             assert all(src["latest_run"]["status"] == "completed" for src in sources_data["sources"])
 
             # Valid eligibility match request
@@ -178,8 +185,8 @@ def test_web_api_stats_sources_and_eligibility_match() -> None:
             )
             assert match_res.status_code == 200
             match_data = match_res.json()
-            assert match_data["counts"]["eligible"] >= 5
-            assert len(match_data["matches"]) == 21
+            assert match_data["counts"]["eligible"] >= 6
+            assert len(match_data["matches"]) == 22
 
             # Out-of-range GWA returns clean 400 validation error
             bad_gwa_res = client.post("/api/match", json={"gwa": 150})

@@ -20,6 +20,7 @@ from scholarship_scraper.connectors.sources.dlsu import DlsuConnector
 from scholarship_scraper.connectors.sources.dost_sei import DostSeiConnector
 from scholarship_scraper.connectors.sources.erasmus_mundus import ErasmusMundusConnector
 from scholarship_scraper.connectors.sources.fulbright_ph import FulbrightPhConnector
+from scholarship_scraper.connectors.sources.gensan_edukar import GensanEdukarConnector
 from scholarship_scraper.connectors.sources.gokongwei_foundation import (
     GokongweiFoundationConnector,
 )
@@ -45,6 +46,7 @@ def get_builtin_adapters() -> list[ScholarshipSourceAdapter]:
         TesdaConnector(),
         DaAtiConnector(),
         QcScholarshipConnector(),
+        GensanEdukarConnector(),
         # Philippine Universities
         UpConnector(),
         AteneoConnector(),

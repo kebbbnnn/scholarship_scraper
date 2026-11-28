@@ -40,6 +40,11 @@ CANONICAL_PROGRAM_ALIASES: dict[str, str] = {
     "sm college scholarship": "sm-foundation-college-scholarship-program",
     "sm foundation college scholarship": "sm-foundation-college-scholarship-program",
     "sm college scholarship program": "sm-foundation-college-scholarship-program",
+    "edukar scholarship program": "gensan-edukar-scholarship-program",
+    "edukar scholarship": "gensan-edukar-scholarship-program",
+    "edukar gensan scholarship program": "gensan-edukar-scholarship-program",
+    "cmo aklat edukar scholarship program": "gensan-edukar-scholarship-program",
+    "cmo aklat edukar gensan scholarship program": "gensan-edukar-scholarship-program",
 }
 
 FUZZY_MATCH_THRESHOLD = 88.0

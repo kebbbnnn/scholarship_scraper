@@ -16,8 +16,8 @@ See [docs/dynamic-scraping.md](docs/dynamic-scraping.md) for the dynamic LLM scr
   - Embeds `ghost` in-process (`model="gemini"`, no API key or separate server required, with optional `GHOST_BASE_URL` proxy override) to dynamically extract structured scholarship programs, deadlines, benefits, eligibility rules, and requirements from arbitrary layouts.
   - Performs bounded multi-hop crawling (`--max-pages`, `--max-depth`) combining scholarship extraction and same-domain link selection in a single Gemini call per changed page, with strict Pydantic/grounding validation, SSRF guards, and an automatic rate-limit circuit breaker that falls back to deterministic HTML/PDF extraction without losing partial progress.
   - Supports ad-hoc scraping of any website via `scholarship-scraper scrape-url <url>` and persistent saved provider URLs in [`custom_sources.json`](custom_sources.json) (`scholarship-scraper sources add/list/remove`).
-- **18 Built-in Scholarship Connectors + Custom URLs:**
-  - **Government (6):** CHED (`ched`), DOST-SEI (`dost-sei`), UniFAST (`unifast`), TESDA (`tesda`), DA-ATI (`da-ati`), Quezon City Government (`qc-scholarship`)
+- **19 Built-in Scholarship Connectors + Custom URLs:**
+  - **Government (7):** CHED (`ched`), DOST-SEI (`dost-sei`), UniFAST (`unifast`), TESDA (`tesda`), DA-ATI (`da-ati`), Quezon City Government (`qc-scholarship`), CMO-Aklat / EduKAR GenSan (`gensan-edukar`)
   - **Universities (5):** UP (`up`), Ateneo (`ateneo`), DLSU (`dlsu`), UST (`ust`), Mapúa (`mapua`)
   - **Foundations (4):** SM Foundation (`sm-foundation`), Megaworld Foundation (`megaworld-foundation`), Gokongwei Brothers Foundation (`gokongwei-foundation`), Ayala Foundation (`ayala-foundation`)
   - **International for Filipinos (3):** Fulbright Philippines (`fulbright-ph`), Japanese Government MEXT (`mext-japan`), Erasmus Mundus EU (`erasmus-mundus`)
@@ -102,7 +102,7 @@ Once both are set, scheduled and manual runs persist directly into Turso Cloud a
 ### 3. Manual CLI Triggers (`gh`)
 
 ```bash
-# Run all 18 built-in (plus any custom) live sources
+# Run all 19 built-in (plus any custom) live sources
 gh workflow run scrape.yml
 
 # Run specific sources with forced browser rendering
@@ -115,4 +115,4 @@ gh workflow run scrape.yml -f mode=seed-curated -f fail_on_error=true
 gh workflow run scrape.yml -f mode=health -f fail_on_error=true
 ```
 
-For the full Secrets/Variables reference, all 18 valid `sources` slugs, browser engine fallback options, and troubleshooting steps, see **[docs/github-actions.md](docs/github-actions.md)**.
+For the full Secrets/Variables reference, all 19 valid `sources` slugs, browser engine fallback options, and troubleshooting steps, see **[docs/github-actions.md](docs/github-actions.md)**.

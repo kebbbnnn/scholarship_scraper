@@ -1,8 +1,15 @@
-"""Realistic HTML snapshots of all 18 built-in scholarship portals for offline seeding and contract tests."""
+"""Realistic HTML snapshots of all 19 built-in scholarship portals for offline seeding and contract tests."""
 
 from __future__ import annotations
 
 import httpx
+
+from scholarship_scraper.fetcher.browser import (
+    compute_sha256,
+    detect_active_challenge,
+    extract_clean_text_from_html,
+)
+from scholarship_scraper.models import DocumentType, FetchedContent, FetchStatus
 
 FIXTURE_HTML_BY_URL: dict[str, str] = {
     "https://ched.gov.ph/stufaps/": """
@@ -352,6 +359,42 @@ FIXTURE_HTML_BY_URL: dict[str, str] = {
     </body>
     </html>
     """,
+    "https://www.facebook.com/people/CMO-AklatEdukar-Gensan/61557039060431/": """
+    <!DOCTYPE html>
+    <html lang="en">
+    <head><title>CMO-Aklat/Edukar Gensan | General Santos City | Facebook</title></head>
+    <body>
+      <article class="scholarship-card">
+        <h2>EduKAR Scholarship Program AY 2026-2027</h2>
+        <p class="description">
+          Local government college scholarship administered by the City Mayor's Office - AKLAT (EduKAR)
+          of General Santos City (SOCCSKSARGEN) offering semestral tuition fee subsidies and monthly
+          living stipends to bona fide General Santos City college students.
+        </p>
+        <span class="application-start" data-application-start="2027-04-15">April 15, 2027</span>
+        <span class="application-deadline" data-deadline="2027-04-22">April 21–22, 2027</span>
+        <span class="status" data-status="open">Open</span>
+        <ul class="eligibility">
+          <li>Must be a Filipino citizen.</li>
+          <li>Must be a resident of General Santos City (SOCCSKSARGEN) for at least three (3) years prior to the start of the school year.</li>
+          <li>Must be a registered voter of General Santos City, or parent/guardian must be a registered voter of General Santos City.</li>
+          <li>Must have an academic weighted average (GWA) of at least 80% with no failing grade in any subject during the last two semesters.</li>
+          <li>Exclusively for incoming first-year, second-year, third-year, and fourth-year college students who are not degree graduates or recipients of other scholarships.</li>
+        </ul>
+        <ul class="benefits">
+          <li>Tuition fee subsidy up to PHP 20,000 per semester.</li>
+          <li>Monthly stipend / living allowance of PHP 2,000 per month.</li>
+        </ul>
+        <ul class="requirements">
+          <li>Completed EduKAR Scholarship Application Form with passport-size ID photo</li>
+          <li>Certificate of Good Moral Character and Latest Report Card / Grades</li>
+          <li>Proof of General Santos City Residency and Voter Registration</li>
+        </ul>
+        <a class="apply-link" href="https://www.facebook.com/people/CMO-AklatEdukar-Gensan/61557039060431/">Apply via CMO-Aklat/EduKAR GenSan</a>
+      </article>
+    </body>
+    </html>
+    """,
     "https://www.megaworldfoundation.com/scholarship_program": """
     <!DOCTYPE html>
     <html lang="en">
@@ -671,3 +714,59 @@ def build_fixture_transport(overrides: dict[str, str] | None = None) -> httpx.Mo
         return httpx.Response(status_code=404, text="Not Found")
 
     return httpx.MockTransport(handler)
+
+
+class FixtureBrowserFetcher:
+    """Offline BrowserFetcher stand-in backed by curated HTML fixtures for tests and --seed-curated."""
+
+    def __init__(self, overrides: dict[str, str] | None = None) -> None:
+        self._mapping = {**FIXTURE_HTML_BY_URL, **(overrides or {})}
+
+    @property
+    def active_engine_name(self) -> str:
+        return "fixture-browser"
+
+    def fetch(self, url: str, wait_selector: str | None = None) -> FetchedContent:
+        _ = wait_selector
+        raw_html = self._mapping.get(url)
+        if raw_html is None:
+            return FetchedContent(
+                url=url,
+                canonical_url=url,
+                status=FetchStatus.ERROR,
+                status_code=404,
+                document_type=DocumentType.HTML,
+                engine_used="fixture-browser",
+                error_message="Fixture URL not found",
+            )
+        if detect_active_challenge(raw_html):
+            return FetchedContent(
+                url=url,
+                canonical_url=url,
+                status=FetchStatus.BLOCKED_CHALLENGE,
+                status_code=403,
+                document_type=DocumentType.HTML,
+                engine_used="fixture-browser",
+                error_message="Blocked by active CAPTCHA/Turnstile human verification challenge.",
+            )
+        text_content = extract_clean_text_from_html(raw_html)
+        return FetchedContent(
+            url=url,
+            canonical_url=url,
+            status=FetchStatus.OK,
+            status_code=200,
+            document_type=DocumentType.HTML,
+            raw_html=raw_html,
+            text_content=text_content,
+            content_hash=compute_sha256(text_content or raw_html),
+            engine_used="fixture-browser",
+        )
+
+    def close(self) -> None:
+        return None
+
+
+def build_fixture_browser_fetcher(
+    overrides: dict[str, str] | None = None,
+) -> FixtureBrowserFetcher:
+    return FixtureBrowserFetcher(overrides=overrides)

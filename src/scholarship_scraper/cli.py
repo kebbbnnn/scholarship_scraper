@@ -694,11 +694,18 @@ def _run_curated_fixture_scrape(
 
     from scholarship_scraper.fetcher.http import HttpFetcher
     from scholarship_scraper.fetcher.tiered import TieredFetcher
-    from scholarship_scraper.pipeline.fixtures_catalog import build_fixture_transport
+    from scholarship_scraper.pipeline.fixtures_catalog import (
+        build_fixture_browser_fetcher,
+        build_fixture_transport,
+    )
 
     mock_client = httpx.Client(transport=build_fixture_transport())
     http_fetcher = HttpFetcher(config=config, client=mock_client)
-    tiered_fetcher = TieredFetcher(config=config, http_fetcher=http_fetcher)
+    tiered_fetcher = TieredFetcher(
+        config=config,
+        http_fetcher=http_fetcher,
+        browser_fetcher=build_fixture_browser_fetcher(),  # type: ignore[arg-type]
+    )
     try:
         runner = PipelineRunner(repository=repo, fetcher=tiered_fetcher)
         return runner.run_all(adapters=adapters, skip_unchanged=skip_unchanged)

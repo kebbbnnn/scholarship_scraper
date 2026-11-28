@@ -15,7 +15,10 @@ from scholarship_scraper.db.turso_client import (
 from scholarship_scraper.fetcher.http import HttpFetcher
 from scholarship_scraper.fetcher.tiered import TieredFetcher
 from scholarship_scraper.models import CycleStatus, ExtractedScholarship, ProviderType
-from scholarship_scraper.pipeline.fixtures_catalog import build_fixture_transport
+from scholarship_scraper.pipeline.fixtures_catalog import (
+    build_fixture_browser_fetcher,
+    build_fixture_transport,
+)
 from scholarship_scraper.pipeline.normalizer import normalize_extracted_scholarship
 from scholarship_scraper.pipeline.runner import PipelineRunner
 
@@ -27,7 +30,11 @@ def test_full_pipeline_scrape_deduplication_and_change_detection() -> None:
 
     config = ScraperConfig()
     http_client = httpx.Client(transport=build_fixture_transport())
-    fetcher = TieredFetcher(config=config, http_fetcher=HttpFetcher(config, client=http_client))
+    fetcher = TieredFetcher(
+        config=config,
+        http_fetcher=HttpFetcher(config, client=http_client),
+        browser_fetcher=build_fixture_browser_fetcher(),  # type: ignore[arg-type]
+    )
 
     try:
         adapters = get_registered_adapters(include_custom=False)
@@ -36,10 +43,10 @@ def test_full_pipeline_scrape_deduplication_and_change_detection() -> None:
         first_run = runner.run_all(adapters)
         assert all(s.status == "completed" for s in first_run)
         stats_after_first = repo.get_stats()
-        assert stats_after_first["providers"] == 18
-        assert stats_after_first["sources"] == 18
-        assert stats_after_first["scholarship_programs"] == 21
-        assert stats_after_first["scholarship_cycles"] == 21
+        assert stats_after_first["providers"] == 19
+        assert stats_after_first["sources"] == 19
+        assert stats_after_first["scholarship_programs"] == 22
+        assert stats_after_first["scholarship_cycles"] == 22
 
         # Second run with identical content hashes must short-circuit all documents
         second_run = runner.run_all(adapters)
@@ -73,7 +80,7 @@ def test_full_pipeline_scrape_deduplication_and_change_detection() -> None:
         assert outcome.changes_detected >= 1
 
         stats_after_update = repo.get_stats()
-        assert stats_after_update["scholarship_programs"] == 21
+        assert stats_after_update["scholarship_programs"] == 22
         assert stats_after_update["content_changes"] >= 1
 
         # Verify FTS5 search
